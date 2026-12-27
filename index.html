@@ -80,6 +80,17 @@ details { border-bottom: 1px solid var(--line); } summary { padding: 13px 0; cur
 .bar { display: flex; gap: 3px; margin-top: 9px; } .bar i { flex: 1; height: 4px; background: var(--line); position: relative; overflow: hidden; } .bar i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--done); }
 .empty { color: var(--muted); padding: 18px 0; margin: 0; }
 
+/* living classical board */
+.board { width: 100%; border-collapse: collapse; } .board th { font-weight: 400; font-size: 14px; color: var(--muted); text-align: center; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.board th:first-child, .board td:first-child { text-align: left; } .board td { text-align: center; padding: 0 4px; border-bottom: 1px solid var(--line); height: 52px; }
+.board .mo td { height: auto; padding: 24px 0 8px; } .board .mo b { font-weight: 300; font-size: 21px; margin-right: 12px; } .board .mo span { color: var(--muted); font-size: 15px; }
+.board a { text-decoration: none; display: inline-flex; gap: 14px; align-items: baseline; padding: 8px 0; } .board a:hover { text-decoration: underline; } .board a small { font-size: 15px; color: var(--muted); }
+.board .urgent small { color: var(--accent); font-weight: 500; }
+.m { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--muted); vertical-align: middle; } .m.ok { background: var(--done); border-color: var(--done); } .m.next { background: var(--accent); border-color: var(--accent); }
+.board .tick { gap: 0; padding: 0 12px; } .board .opt { opacity: .7; }
+.lclist { display: none; } .mail { display: flex; gap: 6px 22px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--muted); } .mail > span:first-child { flex: 1 1 240px; }
+.piece { padding: 9px 0; border-bottom: 1px solid var(--line); } .piece small { display: block; color: var(--muted); font-size: 15px; }
+
 /* calendar */
 .months { display: flex; align-items: flex-start; gap: 24px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-top: 26px; scrollbar-width: none; }
 .months button { flex: none; padding: 10px 0 11px; text-align: left; color: var(--muted); font-weight: 300; font-size: 17px; line-height: 1.25; }
@@ -121,12 +132,14 @@ input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 3px
 
 @media (max-width: 860px) {
   .cols, .page { grid-template-columns: minmax(0, 1fr); } aside { position: static; grid-row: 1; margin-bottom: 34px; }
-  main.wrap { padding-top: 26px; } header .wrap { gap: 0 18px; } nav { order: 3; flex-basis: 100%; } nav a { padding: 6px 0 11px; } .name { flex: 1; padding-bottom: 6px; }
+  main.wrap { padding-top: 26px; } header .wrap { gap: 0 18px; } nav { order: 3; flex-basis: 100%; gap: 0 18px; white-space: nowrap; } nav a { padding: 6px 0 11px; } .name { flex: 1; padding-bottom: 6px; }
   .needs li { grid-template-columns: minmax(0, 1fr); } .go { padding: 6px 0; justify-self: start; }
+  .board { display: none; } .lclist { display: block; }
   .row { grid-template-columns: 56px minmax(0, 1fr); align-items: start; } .row .ticks { grid-column: 2; }
 }
 @media (max-width: 680px) {
   .cal { grid-template-columns: minmax(0, 1fr); border-left: 0; } .cal > * { border-right: 0; padding-inline: 0; } .cal .wd, .cell.none { display: none; }
+  nav { justify-content: space-between; gap: 0 10px; } nav a { font-size: 16px; }
   .cell { min-height: 0; } .cell .num .wk { display: inline; } .cell.todo { box-shadow: none; border-left: 3px solid var(--accent); padding-left: 12px; } .cell.open { padding-left: 12px; } .cell.out { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -135,7 +148,7 @@ input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 3px
 <body>
 <header><div class="wrap">
   <a class="name" href="#home">Loose Leaf CMS</a>
-  <nav aria-label="Main"><a href="#home">Home</a><a href="#calendar">Calendar</a><a href="#youtube">YouTube</a></nav>
+  <nav aria-label="Main"><a href="#home">Home</a><a href="#living-classical">Living Classical</a><a href="#calendar">micro/Maker</a><a href="#youtube">YouTube</a></nav>
   <button class="sync" id="sync"><i></i><span></span></button>
 </div></header>
 <div class="strip" id="strip" hidden><div class="wrap"></div></div>
@@ -144,7 +157,7 @@ input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 3px
 <script>
 {
 /* ============================================================
- * Loose Leaf CMS: micro/Maker, on top of the release schedule Sheet.
+ * Loose Leaf CMS: micro/Maker on top of its release schedule Sheet, and Living Classical on top of its scheduler and docs.
  * Rule: if a status can be worked out from something that exists, nobody types it in.
  * ============================================================ */
 const URGENT_DAYS = 7;        // "One week prior is usually the time I start to sweat."
@@ -179,7 +192,7 @@ const PREVIEW = window.PREVIEW_URL || '';
 let cfg = PREVIEW ? { preview: true } : store.get('cfg', null);
 let db = PREVIEW ? null : store.get('db', null);         // { episodes, guests, folders, sheet }
 let outbox = PREVIEW ? [] : store.get('outbox', []);
-let state = 'ok', problem = '', loadedAt = 0, filesNote = '';
+let state = 'ok', problem = '', loadedAt = 0, filesNote = '', lcNote = '';
 const ui = { all: false, month: '' };
 
 async function api(action, payload = {}) {
@@ -196,6 +209,7 @@ const busy = e => !e.server || /lock|timed? ?out|too many|try again|service|busy
 function applyOp(op) {
   const p = op.payload;
   if (op.action === 'tick') { const e = db.episodes.find(x => x.n === p.n && x.date === p.date && x.code === p.code); if (e) e[p.field] = p.value; }
+  if (op.action === 'lcTick' && db.lc) (db.lc.ticks[p.key] = db.lc.ticks[p.key] || {})[p.field] = p.value;
   if (op.action === 'guest') {
     let g = db.guests.find(x => fold(x.guest) === fold(p.guest));
     if (!g) db.guests.push(g = { guest: p.guest, code: '', kind: 'new', doc: '', cuts: false, titles: false, before: 0, notes: '' });
@@ -239,7 +253,7 @@ async function refresh(fresh) {
     const d = await api('bootstrap');
     const older = new Map((db && db.episodes || []).filter(e => e.desc != null).map(e => [e.n + e.date + e.code, e]));
     d.episodes.forEach(e => { const o = older.get(e.n + e.date + e.code); if (e.desc == null && o) Object.assign(e, { desc: o.desc, length: o.length, category: o.category, quote: o.quote }); });
-    db = { ...d, folders: (db && db.folders) || null };
+    db = { ...d, folders: (db && db.folders) || null, lc: (db && db.lc) || null };
     outbox.forEach(applyOp);
     loadedAt = Date.now(); problem = ''; save(); setSync(outbox.length ? 'pending' : 'ok'); render(true);
     try {
@@ -247,6 +261,9 @@ async function refresh(fresh) {
       db.folders = f.folders; db.guests = f.guests; outbox.forEach(applyOp);
       filesNote = f.found ? '' : 'The guest folder wasn’t found in Drive, so missing files can’t be checked.';
     } catch (e) { filesNote = 'Drive couldn’t be read just now, so guest files may be out of date.'; }
+    save(); render(true);
+    try { db.lc = await api('lc', { fresh: !!fresh }); lcNote = ''; outbox.forEach(applyOp); }
+    catch (e) { lcNote = /Unknown action|Missing tab "Living/.test(e.message) ? 'Living Classical needs the updated script. The steps are in SETUP.md, under “Updating the script later”.' : 'Living Classical couldn’t be read just now: ' + e.message + '.'; }
     save(); render(true);
   } catch (e) { problem = e.message; setSync('offline'); if (!db) render(); }
   finally { loading = false; }
@@ -318,7 +335,11 @@ function openDates() { return upcoming().filter(e => !filled(e) && daysTo(e.date
 
 function needs(gs) {
   const out = [];
-  unfinished().filter(e => daysTo(e.date) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, when: inDays(daysTo(e.date)), title: e.title || e.code, sub: `${e.guest}, ${short(e.date)}. ${lacks(e)}`, href: '#ep-' + e.n, go: 'Open episode' }));
+  unfinished().filter(e => daysTo(e.date) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, date: e.date, when: inDays(daysTo(e.date)), title: e.title || e.code, sub: `${e.guest}, ${short(e.date)}. ${lacks(e)}`, href: '#ep-' + e.n, go: 'Open episode' }));
+  out.forEach(x => { x.date = x.date || ''; });
+  const lc = lcNeeds();
+  out.push(...lc.filter(x => x.urgent)); out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  out.push(...lc.filter(x => !x.urgent));
   gs.filter(g => g.next && (g.next.k === 'cuts' || g.next.k === 'titles')).forEach(g => out.push({ when: 'Guest doc', title: g.name, sub: [!g.steps[2].ok && 'Cuts to approve', !g.steps[3].ok && 'Titles to pick'].filter(Boolean).join(', ') + (g.row.notes ? '. ' + g.row.notes : ''), href: g.doc, go: 'Open the doc', mine: '#guest-' + slug(g.name) }));
   gs.filter(g => g.next && g.next.k === 'sheet').forEach(g => out.push({ when: 'Approved', title: g.name, sub: 'Ready to schedule', href: '#guest-' + slug(g.name), go: 'Open guest' }));
   const od = openDates();
@@ -326,6 +347,117 @@ function needs(gs) {
   gs.filter(g => g.folder && g.next && g.next.k === 'files').forEach(g => out.push({ when: 'Files missing', title: g.name, sub: 'Needs the ' + g.missing.join(', ').replace(/, ([^,]*)$/, ' and $1'), href: g.folder.url, go: 'Open the folder', mine: '#guest-' + slug(g.name) }));
   return out;
 }
+
+/* ---------- Living Classical: what the scheduler, docs and folders say ---------- */
+const LC_COLS = [['programmed', 'Programmed'], ['copy', 'Copy'], ['script', 'Script'], ['recorded', 'Recorded'], ['produced', 'Produced'], ['prx', 'PRX'], ['mixcloud', 'Mixcloud']];
+const HAND = ['produced', 'prx', 'mixcloud', 'patreon', 'sent'];
+const SPARE_SEC = 120;        // an hour within two minutes of full counts as programmed
+const MAIL_DAYS = 14;         // when the month's station email comes up
+
+function secs(t) { const m = /^(-?)(\d+):(\d{2}):(\d{2})$/.exec(String(t || '').trim()); return m ? (m[1] ? -1 : 1) * (m[2] * 3600 + m[3] * 60 + +m[4]) : null; }
+const clock = s => Math.floor(Math.abs(s) / 60) + ':' + String(Math.abs(s) % 60).padStart(2, '0');
+
+/** Every episode block on a monthly tab. Labels sit in column A or B, so they're found by name. */
+function readTab(tab) {
+  const out = []; let ep = null, hour = null, col = {}, title = '';
+  tab.rows.forEach((raw, i) => {
+    const c = raw.map(x => String(x).trim()), at = re => c.findIndex(x => re.test(x));
+    if (/^living classical\b/i.test(c[0] || '')) { title = c[0]; return; }
+    let k = at(/^episode number$/i);
+    if (k >= 0) { ep = /\d/.test(c[k + 1] || '') ? { key: c[k + 1].toUpperCase(), n: Number(/\d+/.exec(c[k + 1])[0]), theme: (/\((.+)\)/.exec(title) || [])[1] || '', start: '', hours: [] } : null; hour = null; if (ep) out.push(ep); return; }
+    if (!ep) return;
+    if ((k = at(/^broadcast date start$/i)) >= 0) { const m = /^(\d+)\/(\d+)\/(\d+)$/.exec(c[k + 1] || ''); if (m) ep.start = (m[3].length === 2 ? '20' : '') + m[3] + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'); return; }
+    if (/^hour [12]$/i.test(c[0] || '')) { ep.hours.push(hour = { pieces: [], left: null }); return; }
+    if (!hour) return;
+    if (/^run time$/i.test(c[0] || '')) { col = {}; c.forEach((h, j) => { col[h.toLowerCase()] = j; }); return; }
+    if (/^total time$/i.test(((tab.rows[i + 1] || [])[0] || '').trim())) { hour.left = secs(c[3]); return; }
+    const v = h => c[col[h]] || '';
+    if (v('piece id')) hour.pieces.push({ t: v('piece title / audio element'), w: v('composer'), who: [v('soloist').replace(/^\((.*)\)$/, '$1'), v('ensemble'), v('conductor')].filter(Boolean).join('; '), len: v('run time'), inLib: /^y/i.test(v('ready in library?')) });
+  });
+  return out.filter(e => e.start);
+}
+
+/** Promos, webposts and email highlights from a Monthly Rundown doc, by episode number. */
+function readRundown(text) {
+  const eps = {}; let n = 0, part = '', mail = false;
+  String(text).split(/\r?\n/).forEach(line => {
+    const l = line.trim();
+    if (/email highlights/i.test(l) && l.length < 80) { mail = true; n = 0; return; }
+    let m = /^LC\s+Ep\.?\s*0*(\d+)\b(.*)$/i.exec(l);
+    if (m && l.length < 60) { const h = /hour\s*([12])\s*promo/i.exec(m[2]); n = +m[1]; part = h ? 'promo' + h[1] : /web\s*post/i.test(m[2]) ? 'web' : ''; return; }
+    m = /^Living Classical Ep(?:isode)?\.?\s*0*(\d+)\b/i.exec(l);
+    if (m && l.length < 100) { n = +m[1]; part = mail ? 'mail' : ''; if (!mail) return; }
+    if (n && part) { const e = eps[n] = eps[n] || {}; e[part] = (e[part] || '') + line.replace(/\s+$/, '') + '\n'; }
+  });
+  Object.values(eps).forEach(e => Object.keys(e).forEach(k => { e[k] = e[k].replace(/\n{3,}/g, '\n\n').trim(); }));
+  return eps;
+}
+
+const surnames = w => w.split(/;| and | & /).map(x => fold(x.replace(/,?\s+(jr|sr|i{2,3})\.?$/i, '').trim().split(/\s+/).pop())).filter(Boolean);
+/** Does the webpost name the same music as the scheduler? */
+function webpostGaps(ep, web) {
+  const pieces = ep.hours.flatMap(h => h.pieces), all = fold(web), names = pieces.flatMap(p => surnames(p.w));
+  const list = web.split('\n'), from = list.findIndex(l => /^hour 1$/i.test(l.trim()));
+  const extra = from < 0 ? [] : list.slice(from).map(l => l.replace(/^[\s*•\-–]+/, '').trim()).filter(l => l && !/^hour [12]$/i.test(l) && !names.some(s => fold(l).includes(s)));
+  return { extra, missing: pieces.filter(p => surnames(p.w).length && !surnames(p.w).some(s => all.includes(s))) };
+}
+
+let lcFrom = null, lcRead = null;
+/** The parsed show, kept until the data changes. */
+function livingClassical() {
+  if (!db.lc) return null;
+  if (lcFrom !== db.lc.source) {
+    lcFrom = db.lc.source; const s = lcFrom, copy = {}, docs = {};
+    s.docs.forEach(d => { docs[d.month] = d; Object.entries(readRundown(d.text)).forEach(([n, e]) => { copy[n] = Object.assign(copy[n] || {}, e); }); });
+    lcRead = s.tabs.flatMap(t => readTab(t).map(e => ({ ...e, month: t.month }))).sort((a, b) => a.start < b.start ? -1 : 1).map(e => {
+      const c = copy[e.n] || {}, sc = s.scripts.filter(x => x.n === e.n), doc = docs[e.month];
+      return { ...e, copyText: c, script: sc.find(x => x.archived) || sc[0] || null, doc: doc ? doc.url : '', docUnread: !!doc && !doc.text, gaps: (c.web || '').length > 200 ? webpostGaps(e, c.web) : { extra: [], missing: [] } };
+    });
+  }
+  return lcRead.map(e => {
+    const t = db.lc.ticks[e.key] || {}, hrs = e.hours, any = hrs.some(h => h.pieces.length);
+    const full = hrs.length === 2 && hrs.every(h => h.pieces.length && h.left != null && Math.abs(h.left) <= SPARE_SEC);
+    const lacking = [['promo1', 'Hour 1 promo', 60], ['promo2', 'Hour 2 promo', 60], ['web', 'webpost', 200]].filter(([k, , min]) => (e.copyText[k] || '').length < min).map(x => x[1]);
+    const noLib = hrs.flatMap(h => h.pieces).filter(p => !p.inLib).length;
+    const note = {
+      programmed: full ? (noLib ? plural(noLib, 'piece') + ' not in the library yet' : '') : any ? hrs.map((h, i) => h.left > SPARE_SEC ? clock(h.left) + ' left in Hour ' + (i + 1) : h.left < -SPARE_SEC ? 'Hour ' + (i + 1) + ' is ' + clock(h.left) + ' over' : '').filter(Boolean).join(', ') : 'Nothing programmed yet',
+      copy: e.docUnread ? 'The rundown doc couldn’t be read' : !lacking.length ? '' : lacking.length === 3 ? 'No promos or webpost yet' : 'Missing: ' + lacking.join(', '),
+      script: e.script ? '' : 'No script doc yet', recorded: e.script && e.script.archived ? '' : 'Counts once its script is in the Script Archive',
+    };
+    const ok = { programmed: full, copy: !lacking.length, script: !!e.script, recorded: !!(e.script && e.script.archived), produced: !!t.produced, prx: !!t.prx, mixcloud: !!t.mixcloud, patreon: !!t.patreon };
+    return { ...e, ok, note, next: LC_COLS.find(([k]) => !ok[k]), done: ok.produced && ok.prx && ok.mixcloud };
+  });
+}
+const lcAhead = () => (livingClassical() || []).filter(e => e.start > today());
+/** "record, produce and schedule on PRX and Mixcloud" */
+const lcLacks = e => { const on = [!e.ok.prx && 'PRX', !e.ok.mixcloud && 'Mixcloud'].filter(Boolean).join(' and ');
+  return [!e.ok.recorded && 'record', !e.ok.produced && 'produce', on && 'schedule on ' + on].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
+const TODO = { programmed: 'program', copy: 'write copy for', script: 'script', recorded: 'record', produced: 'produce', prx: 'schedule on PRX', mixcloud: 'schedule on Mixcloud' };
+/** "1 to script, 4 to record, produce and schedule": steps with the same count are said together. */
+function left(x) {
+  if (x.blank) return x.list.length + ' to program';
+  const by = new Map(), n = Object.fromEntries(x.left);
+  x.left.forEach(([k, c]) => { if (k === 'mixcloud' && n.prx === c) return; const w = k === 'prx' && n.mixcloud === c ? 'schedule' : TODO[k]; by.set(c, [...(by.get(c) || []), w]); });
+  return [...by].map(([c, w]) => c + ' to ' + w.join(', ').replace(/, ([^,]*)$/, ' and $1')).join('; ') || 'All done';
+}
+const monthName = m => fmt(m + '-01', { month: 'long' });
+function lcMonths(eps) {
+  return [...new Set(eps.map(e => e.month))].map(m => {
+    const list = eps.filter(e => e.month === m), all = livingClassical().filter(e => e.month === m);
+    const mail = all.map(e => e.copyText.mail || '').filter(x => x.length > 80);
+    return { m, list, all, blank: list.every(e => !e.hours.some(h => h.pieces.length)), mail: mail.length === all.length ? mail.join('\n\n') : '', written: mail.length, sent: !!(db.lc.ticks[m] || {}).sent,
+      left: LC_COLS.map(([k]) => [k, list.filter(e => !e.ok[k]).length]).filter(x => x[1]) };
+  });
+}
+function lcNeeds() {
+  if (!db.lc) return [];
+  const eps = lcAhead(), out = [];
+  eps.filter(e => !e.done && daysTo(e.start) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, date: e.start, when: inDays(daysTo(e.start)), title: 'Living Classical episode ' + e.n, sub: 'Airs ' + fmt(e.start, { weekday: 'long', month: 'long', day: 'numeric' }) + '. Still to ' + lcLacks(e), href: '#lc-' + e.n, go: 'Open episode' }));
+  lcMonths(eps).filter(x => x.mail && !x.sent && daysTo(x.all[0].start) <= MAIL_DAYS && x.list.length).forEach(x => out.push({ when: 'Station email', title: monthName(x.m) + ' highlights', sub: 'Written and ready to send', href: '#living-classical', go: 'Copy them' }));
+  eps.filter(e => e.gaps.extra.length || e.gaps.missing.length).forEach(e => out.push({ when: 'Check copy', title: 'Episode ' + e.n + ' webpost', sub: gapText(e), href: e.doc, go: 'Open the rundown', mine: '#lc-' + e.n }));
+  return out;
+}
+const gapText = e => [e.gaps.extra.length && 'Lists ' + e.gaps.extra.join('; ') + ', which isn’t in the scheduler', e.gaps.missing.length && 'Leaves out ' + e.gaps.missing.map(p => p.t + ' by ' + p.w).join('; ')].filter(Boolean).join('. ');
 
 /* ---------- pieces ---------- */
 const link = (href, html, cls = '') => /^#/.test(href) ? `<a class="${cls}" href="${esc(href)}">${html}</a>` : isLink(href) ? `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${html}</a>` : '';
@@ -336,12 +468,52 @@ const epRow = (e, ticks, sub) => `<div class="row ${daysTo(e.date) <= URGENT_DAY
 const guestRow = g => `<a class="guest" href="#guest-${slug(g.name)}"><span class="next ${yours(g) ? '' : 'quiet'}">${esc(nextLabel(g))}</span><b>${esc(g.name)}</b>
   <span class="bar">${g.steps.map(s => `<i style="--w:${s.ok ? 100 : Math.round((s.part || 0) * 100)}%"></i>`).join('')}</span></a>`;
 
+const lcTick = (key, field, on, label) => `<button class="tick" role="checkbox" aria-checked="${!!on}" aria-label="${esc(label)}" title="${esc(label)}" data-lc="${esc(key)}" data-f="${field}"></button>`;
+const NAMES = { ...Object.fromEntries(LC_COLS), patreon: 'Patreon early access', sent: 'Sent to stations' };
+/** One table: a row per episode, a column per step. Dots work themselves out; boxes are ticked by hand. */
+function lcBoard(eps) {
+  const months = lcMonths(eps);
+  const cell = (e, k) => HAND.includes(k) ? lcTick(e.key, k, e.ok[k], NAMES[k] + ': episode ' + e.n) : `<span class="m ${e.ok[k] ? 'ok' : e.next && e.next[0] === k ? 'next' : ''}" role="img" aria-label="${NAMES[k]}: ${e.ok[k] ? 'yes' : 'not yet'}" title="${esc(e.note[k] || NAMES[k])}"></span>`;
+  const urgent = e => !e.done && daysTo(e.start) <= URGENT_DAYS;
+  return `<table class="board"><thead><tr><th>Episode</th>${LC_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th class="opt">Patreon</th></tr></thead><tbody>${months.map(x =>
+    `<tr class="mo"><td colspan="9"><b>${monthName(x.m)}</b><span>${left(x)}</span></td></tr>` + x.list.map(e => `<tr class="${urgent(e) ? 'urgent' : ''}"><td><a href="#lc-${e.n}">${e.n}<small>${fmt(e.start, { weekday: 'short', month: 'short', day: 'numeric' })}</small></a></td>${LC_COLS.map(c => `<td>${cell(e, c[0])}</td>`).join('')}<td class="opt">${cell(e, 'patreon')}</td></tr>`).join('')).join('')}</tbody></table>
+  <div class="lclist">${months.map(x => `<p class="muted"><b>${monthName(x.m)}</b>: ${left(x)}</p>` + x.list.map(e => `<a class="guest" href="#lc-${e.n}"><span class="next ${urgent(e) ? '' : 'quiet'}">${e.next ? 'To ' + TODO[e.next[0]].replace(' for', '') : 'Done'}</span><b>${e.n}, ${short(e.start)}</b><span class="bar">${LC_COLS.map(c => `<i style="--w:${e.ok[c[0]] ? 100 : 0}%"></i>`).join('')}</span></a>`).join('')).join('')}</div>`;
+}
+const lcProblem = () => { const p = lcNote || (db.lc && db.lc.source.problems.length ? 'Some of Living Classical couldn’t be checked: ' + db.lc.source.problems.join('; ') + '.' : ''); return p ? `<p class="empty">${esc(p)}</p>` : ''; };
+
 /* ---------- screens ---------- */
+function lcPage() {
+  const eps = db.lc ? lcAhead() : [], months = db.lc ? lcMonths(eps) : [], next = eps.find(e => !e.done);
+  if (!db.lc) return `<h1>Living Classical</h1>${lcProblem() || '<p class="lead">Reading the scheduler</p>'}`;
+  const link2 = Object.entries(db.lc.ticks).filter(([k, v]) => /^Link: /.test(k) && isLink(v.notes));
+  return `<h1>Living Classical</h1><p class="lead">${next ? `Next to finish is episode ${next.n}, airing ${fmt(next.start, { weekday: 'long', month: 'long', day: 'numeric' })}. It still needs you to ${lcLacks(next)}.` : 'Every episode in the scheduler is on its way.'}</p>${lcProblem()}
+  <section>${lcBoard(eps)}</section>
+  <section><div class="sec"><h2>Monthly station email</h2></div>${months.filter(x => !x.blank).map(x => { if (x.mail) copies.push(x.mail);
+    return `<div class="mail"><span>${monthName(x.m)}: ${x.mail ? 'highlights written' : x.written ? x.written + ' of ' + x.all.length + ' written' : 'not written yet'}</span>${x.mail ? `<button class="btn" data-copy="${copies.length - 1}">Copy highlights</button>` : ''}<button class="tick" role="checkbox" aria-checked="${x.sent}" data-lc="${x.m}" data-f="sent">Sent</button></div>`; }).join('')}</section>
+  <section class="btns">${link(db.lc.source.url, 'Open the scheduler', 'btn')}${link2.map(([k, v]) => link(v.notes, esc(k.slice(6)), 'btn')).join('')}</section>`;
+}
+
+function lcEpisode(n) {
+  const list = livingClassical() || [], i = list.findIndex(e => e.n === n), e = list[i];
+  if (!e) return `<h1>Episode ${esc(n)}</h1>${lcProblem()}<p class="lead"><a href="#living-classical">Back to Living Classical</a></p>`;
+  const p = list[i - 1], q = list[i + 1], c = e.copyText, d = daysTo(e.start), end = at(e.start); end.setUTCDate(end.getUTCDate() + 6);
+  const steps = LC_COLS.filter(([k]) => !HAND.includes(k)).map(([k, l]) => `<li class="${e.ok[k] ? 'ok' : e.next && e.next[0] === k ? 'next' : ''}"><span class="m"></span><div><b>${l}</b>${e.note[k] ? `<small>${esc(e.note[k])}</small>` : ''}</div>${k === 'copy' ? link(e.doc, 'Open') : k === 'script' && e.script ? link(e.script.url, 'Open') : k === 'programmed' ? link(db.lc.source.url, 'Open') : ''}</li>`).join('');
+  const gap = gapText(e);
+  return `<div class="crumb"><span>${p ? `<a href="#lc-${p.n}">Previous</a>` : ''}</span><a href="#living-classical">Living Classical</a><span>${q ? `<a href="#lc-${q.n}">Next</a>` : ''}</span></div>
+  <h1>Episode ${e.n}</h1><p class="lead">${fmt(e.start, { month: 'long', day: 'numeric' })} to ${fmt(end.toISOString().slice(0, 10), { month: 'long', day: 'numeric', year: 'numeric' })}${e.theme ? '. ' + esc(e.theme) : ''}</p>${gap ? `<p class="hot">The webpost and the scheduler don’t match. ${esc(gap)}.</p>` : ''}
+  <section class="page"><div>${copyBlock('Webpost', c.web) + copyBlock('Hour 1 promo', c.promo1) + copyBlock('Hour 2 promo', c.promo2) + copyBlock('Station email highlights', c.mail) || '<p class="empty">No copy in the rundown doc yet.</p>'}
+    ${e.hours.map((h, j) => h.pieces.length ? `<div class="block"><h2>Hour ${j + 1}</h2>${h.pieces.map(x => `<div class="piece">${esc(x.t)}<small>${esc(x.w)}${x.who ? '. ' + esc(x.who) : ''}${x.inLib ? '' : '. <span class="hot">Not in the library yet</span>'}</small></div>`).join('')}</div>` : '').join('')}</div>
+  <aside><div class="sec"><h2>${short(e.start)}</h2><span class="${!e.done && d <= URGENT_DAYS && d > 0 ? 'hot' : ''}">${inDays(d)}</span></div><ol class="steps">${steps}</ol>
+    ${['produced', 'prx', 'mixcloud'].map(k => `<button class="tick" role="checkbox" aria-checked="${e.ok[k]}" data-lc="${e.key}" data-f="${k}">${k === 'produced' ? 'Produced' : 'Scheduled on ' + NAMES[k]}</button>`).join('')}
+    <div class="sec"><h2>Optional</h2></div><button class="tick" role="checkbox" aria-checked="${e.ok.patreon}" data-lc="${e.key}" data-f="patreon">Patreon early access</button></aside></section>`;
+}
+
 function home() {
   const gs = guests(), list = needs(gs), todo = unfinished(), urgent = list.filter(x => x.urgent).length;
   const nextUp = todo.find(e => daysTo(e.date) > URGENT_DAYS);
+  const lcs = db.lc ? lcAhead().filter(e => !lcMonths([e])[0].blank) : [], lcNext = lcs.find(e => !e.done && daysTo(e.start) > URGENT_DAYS), blank = db.lc ? lcMonths(lcAhead()).filter(x => x.blank) : [];
   const h = urgent ? plural(urgent, 'episode needs', 'episodes need') + ' finishing this week' : list.length ? 'Nothing is urgent' : 'Nothing needs you';
-  const lead = nextUp ? `${urgent ? 'After that, the' : 'The'} next one to produce is ${esc(nextUp.guest)}, airing ${fmt(nextUp.date, { weekday: 'long', month: 'long', day: 'numeric' })}. That’s ${daysTo(nextUp.date)} days away.` : 'Every episode in the sheet is produced and scheduled.';
+  const lead = `${urgent ? 'After that' : 'Next up'}: ${[lcNext && [lcNext.start, `Living Classical ${lcNext.n} on ${short(lcNext.start)}`], nextUp && [nextUp.date, `micro/Maker with ${esc(nextUp.guest)} on ${short(nextUp.date)}`]].filter(Boolean).sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]).join(', then ') || 'nothing else is waiting'}.`;
   const readyEps = upcoming().filter(e => filled(e) && ready(e));
   const order = { cuts: 0, titles: 0, sheet: 1, files: 2, doc: 3, produced: 4, scheduled: 5 };
   const going = gs.filter(g => !g.done).sort((a, b) => order[a.next.k] - order[b.next.k] || a.name.localeCompare(b.name));
@@ -350,8 +522,9 @@ function home() {
   return `<h1>${h}</h1><p class="lead">${lead}</p>
   ${list.length ? `<ul class="needs" aria-label="Needs you now">${list.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><span class="when">${esc(x.when)}</span><div><b>${x.mine ? link(x.mine, esc(x.title)) : esc(x.title)}</b><small>${esc(x.sub)}</small></div>${link(x.href, x.go, 'go')}</li>`).join('')}</ul>` : ''}
   ${filesNote ? `<p class="empty">${esc(filesNote)}</p>` : ''}
+  <section><div class="sec"><h2><a href="#living-classical">Living Classical</a></h2><span>${db.lc ? lcs.filter(e => !e.done).length + ' on the go' : ''}</span></div>${lcProblem()}${lcs.length ? lcBoard(lcs) : ''}${blank.length ? `<p class="empty">${blank.map(x => monthName(x.m) + ': ' + plural(x.list.length, 'episode') + ' to program').join('. ')}.</p>` : ''}</section>
   <div class="cols">
-    <section><div class="sec"><h2>Episodes</h2><span>${todo.length} to do</span></div>
+    <section><div class="sec"><h2>micro/Maker</h2><span>${todo.length} to do</span></div>
       ${shown.map(e => epRow(e)).join('') || '<p class="empty">All produced and scheduled.</p>'}
       ${todo.length > FIRST_ROWS ? `<button class="more" data-act="all">${ui.all ? 'Show fewer' : 'Show all ' + todo.length}</button>` : ''}
       <details data-keep="eps"><summary>${plural(readyEps.length, 'episode')} ready to air</summary>${readyEps.map(e => epRow(e)).join('')}</details>
@@ -386,7 +559,7 @@ function calendar(arg) {
   };
   const start = Math.max(0, months.findIndex(x => x >= now) - 1), tabs = ui.older || m < months[start] ? months : months.slice(start);
   const o = count(inMonth, e => !filled(e) && e.date >= today()), t = count(inMonth, e => filled(e) && !ready(e)), r = count(inMonth, e => filled(e) && ready(e));
-  return `<h1>Calendar</h1>
+  return `<h1>micro/Maker calendar</h1>
   <div class="months" role="tablist">${tabs.length < months.length ? '<button data-act="older">Earlier</button>' : ''}${tabs.map(x => {
     const l = db.episodes.filter(e => e.date.startsWith(x) && e.date >= today()), op = count(l, e => !filled(e));
     return `<button role="tab" aria-selected="${x === m}" class="${x === m ? 'on' : ''}" data-month="${x}">${fmt(x + '-01', x.slice(0, 4) === now.slice(0, 4) || x.endsWith('-01') ? { month: 'short', year: 'numeric' } : { month: 'short' })}<small>${op ? op + ' open' : ''}</small></button>`; }).join('')}</div>
@@ -480,8 +653,8 @@ function render(keep) {
   const focus = keep && typing && el.contains(typing) ? [...typing.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
   copies = [];
   el.innerHTML = !cfg || (h === 'connection' && !PREVIEW) ? connection() : !db ? `<p class="lead">${problem ? esc(problem) + '. <a href="#connection">Check the connection</a>' : 'Reading the release sheet'}</p>`
-    : h.startsWith('calendar') ? calendar(h.slice(9)) : h.startsWith('ep-') ? episodePage(Number(h.slice(3))) : h.startsWith('guest-') ? guestPage(h.slice(6)) : h === 'youtube' ? youtube() : home();
-  document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + (/^(calendar|ep-)/.test(h) ? 'calendar' : h === 'youtube' ? h : 'home'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    : h === 'living-classical' ? lcPage() : h.startsWith('lc-') ? lcEpisode(Number(h.slice(3))) : h.startsWith('calendar') ? calendar(h.slice(9)) : h.startsWith('ep-') ? episodePage(Number(h.slice(3))) : h.startsWith('guest-') ? guestPage(h.slice(6)) : h === 'youtube' ? youtube() : home();
+  document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + (/^(calendar|ep-)/.test(h) ? 'calendar' : h === 'youtube' ? h : /^(living-classical|lc-)/.test(h) ? 'living-classical' : 'home'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('nav').hidden = !cfg;
   if (keep) { opened.forEach(k => { const d = $(`details[data-keep="${k}"]`, el); if (d) d.open = true; }); scrollTo(0, y); if (focus) { const f = $(focus, el); if (f) f.focus({ preventScroll: true }); } } else scrollTo(0, 0);
   const on = $('.months .on', el); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 60;
@@ -506,6 +679,8 @@ document.addEventListener('click', ev => {
     change('tick', { ...p, value });
     toast(({ produced: 'Produced', scheduled: 'Scheduled', youtube: 'YouTube' })[field] + (value ? ' ticked: ' : ' unticked: ') + (e.title || e.code), () => change('tick', { ...p, value: !value }));
   } else if (d.guest) { const g = guests().find(x => x.name === d.guest); change('guest', { guest: d.guest, field: d.field, value: !(g.row && g.row[d.field]) }); }
+  else if (d.lc) { const on = !((db.lc.ticks[d.lc] || {})[d.f]); change('lcTick', { key: d.lc, field: d.f, value: on });
+    const what = /^LC/.test(d.lc) ? 'episode ' + Number(/\d+/.exec(d.lc)[0]) : monthName(d.lc) + ' highlights'; toast(NAMES[d.f] + (on ? ' ticked: ' : ' unticked: ') + what, () => change('lcTick', { key: d.lc, field: d.f, value: !on })); }
   else if (d.copy) copy(copies[d.copy]);
   else if (d.month) { ui.month = d.month; history.replaceState(null, '', '#calendar-' + d.month); render(true); }
   else if (d.act === 'older') { ui.older = true; render(true); }

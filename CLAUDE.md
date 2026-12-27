@@ -1,19 +1,19 @@
 # Loose Leaf CMS: project guide for Claude
 
-Tyler's production desk for micro/Maker. Used mainly on a computer. Read this before changing anything, and keep it current.
+Tyler's production desk for micro/Maker and Living Classical: one place to see where everything stands, so he doesn't carry it in his head. Used mainly on a computer. Read this before changing anything, and keep it current.
 
 **The rule for this app: if a status can be worked out from something that already exists, Tyler never types it in.**
 
 ## Pieces
 
 - `index.html`: the whole app, vanilla JS, no build step. The look is Travel Hub's (white paper, thin Jost, hairlines, terracotta only for what's waiting).
-- `apps-script/Code.gs`: bound to the release schedule Sheet, deployed as a web app. The app POSTs `{action, token, ...}` as text. Actions: `bootstrap`, `episode`, `tick`, `files`, `guest`. Script Properties: `TOKEN`, `GUEST_FOLDER_ID`. **Script changes need Tyler to redeploy** (SETUP.md); app-only changes go live on push.
+- `apps-script/Code.gs`: bound to the release schedule Sheet, deployed as a web app. The app POSTs `{action, token, ...}` as text. Actions: `bootstrap`, `episode`, `tick`, `files`, `guest`, `lc`, `lcTick`. Script Properties: `TOKEN`, `GUEST_FOLDER_ID`, `LC_SHEET_ID` (found by name on first use). **Script changes need Tyler to redeploy** (SETUP.md); app-only changes go live on push.
 - `sw.js`: opens offline. Bump `CACHE` when icons or the manifest change.
 - This repo is public. Never commit the Sheet ID, passphrase, script URL, guest doc links or any schedule data.
 
 ## Rules the app must keep
 
-- The script writes only Produced?, Scheduled? and YouTube? on Release Schedule, one cell per tick by Tyler, plus its own Guests tab. No code here adds, moves or rewrites an episode. Keep it that way: new episodes go in during a sitting with Tyler.
+- The script writes only Produced?, Scheduled? and YouTube? on Release Schedule, one cell per tick by Tyler, plus its own Guests and Living Classical tabs. **The Living Classical scheduler, scripts and rundown docs are read only**: never add code that writes to them. No code here adds, moves or rewrites an episode. Keep it that way: new episodes go in during a sitting with Tyler.
 - `rowFor` finds an episode by number **and** date **and** code. If any differ, the tick is refused.
 - Columns are found by header name.
 - Small dating mistakes and incomplete weeks are left alone, not flagged.
@@ -30,6 +30,18 @@ Tyler's production desk for micro/Maker. Used mainly on a computer. Read this be
 - Drive folders whose name doesn't start with a letter (Tyler's `*PROCESSED`) are for sorting, not guests: the app and the script skip them.
 - Air dates are New York dates (`TZ`), wherever Tyler is.
 
+## Living Classical
+
+- The script's `lc` sends the monthly tabs, script list and rundown text as they are; **the app works out what they mean** (`readTab`, `readRundown`, `webpostGaps`, `livingClassical`), so most fixes need no redeploy.
+- Tyler works a month at a time, so the board (`lcBoard`) groups by scheduler tab. An episode's week starts on Sunday.
+- Steps: Programmed (both hours have pieces and are within 2 min of full) → Copy (two promos and a webpost in the month's rundown doc) → Script (a doc named `Ep054 …`) → **Recorded (its script is in `04 Script Archive`; Tyler confirmed)** → Produced, PRX, Mixcloud (his ticks). Patreon early access is an optional tick for now; he wants it to become routine.
+- Urgent at 7 days before the Sunday it starts. The true last moment is late Saturday night.
+- Station email: the month's highlights, written in the rundown doc; comes up 14 days before the month's first episode; one `Sent` tick per month.
+- `webpostGaps` compares composers' surnames in the scheduler with the webpost and its playlist.
+- Scheduler quirks: labels are in column A or B, titles may be followed by blank rows or carry the wrong number, the last block is a blank template. Go by `Episode Number`, never the title.
+- Docs are read through the plain-text download so the script needs no permission to edit docs.
+- Living Classical tab: Key (`LC-054` or `2027-01`), Produced, PRX, Mixcloud, Patreon, Highlights sent, Notes, Updated. A row with Key `Link: Name` and an address in Notes becomes a button on the Living Classical page.
+
 ## Guests tab
 
 Guest, Code, Kind (`archive` | `new`), Doc, Cuts OK, Titles OK, Codes before, Notes, Updated. Claude fills **Doc** (and Notes) when it builds a guest doc. Cuts OK and Titles OK are Tyler's.
@@ -40,4 +52,4 @@ Set `window.PREVIEW_URL` before the main script to load a JSON file shaped like 
 
 ## Not in version one
 
-music/Maker, Living Classical, the newsletter, Patreon. Likely next: the newsletter tool pulling in the week's five episodes.
+music/Maker, the newsletter, Living Classical specials and new-station outreach. Likely next: the newsletter tool pulling in the week's five episodes.
