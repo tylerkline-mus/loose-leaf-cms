@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loose Leaf CMS</title>
+<meta name="claude:search" content="A production desk for a short daily podcast. It opens on what needs attention first, then checklists for each episode and guest, a weekday release calendar with open dates, and a page per episode with copy buttons. White paper, thin Jost type, one terracotta accent.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Loose Leaf">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* The look is Travel Hub's: white paper, thin Jost, hairlines, no shadows. Terracotta only for what's waiting. */
+:root { color-scheme: light; --paper: #fff; --ink: #1a1a1a; --muted: #6b6b6b; --line: #e2e2df; --accent: #b9532c; --accent-ink: #fff; --done: #66773a;
+  --jost: Jost, Futura, "Century Gothic", "Hiragino Sans", sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --paper: #121212; --ink: #ececea; --muted: #9b9b98; --line: #2e2e2d; --accent: #e0774b; --accent-ink: #121212; --done: #a9bd72; } }
+:root[data-theme="dark"] { color-scheme: dark; --paper: #121212; --ink: #ececea; --muted: #9b9b98; --line: #2e2e2d; --accent: #e0774b; --accent-ink: #121212; --done: #a9bd72; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--jost); overflow-x: clip; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: var(--muted); }
+a:hover { text-decoration-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2 { font-weight: 200; line-height: 1.12; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+h1 { font-size: clamp(32px, 4.4vw, 50px); }
+h2 { font-size: 27px; font-weight: 300; }
+.muted { color: var(--muted); } .hot { color: var(--accent); }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-left)); }
+
+header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--paper) 95%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+header .wrap { display: flex; align-items: center; gap: 4px 28px; flex-wrap: wrap; }
+.name { font-size: 21px; font-weight: 300; text-decoration: none; padding: 13px 0; }
+nav { display: flex; gap: 24px; flex: 1; }
+nav a { padding: 15px 0 13px; font-weight: 300; font-size: 17px; color: var(--muted); text-decoration: none; }
+nav a.on { color: var(--ink); font-weight: 500; box-shadow: inset 0 -2px var(--accent); }
+.sync { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 7px; min-height: 44px; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--done); } .sync.pending i { background: #d8a136; } .sync.offline i { background: var(--muted); }
+.strip { border-bottom: 1px solid var(--line); font-size: 15px; } .strip .wrap { padding-block: 9px; }
+
+main.wrap { padding-block: 38px 96px; }
+.lead { font-weight: 300; font-size: 19px; color: var(--muted); margin: 10px 0 0; max-width: 62ch; }
+section { margin-top: 46px; }
+.sec { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.sec span { color: var(--muted); font-size: 15px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 64px; }
+
+/* needs you now */
+.needs { list-style: none; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.needs li { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; padding: 17px 0; border-bottom: 1px solid var(--line); }
+.needs .when { font-weight: 300; color: var(--muted); } .needs .urgent .when { color: var(--accent); font-weight: 500; }
+.needs b { font-weight: 400; font-size: 20px; line-height: 1.3; display: block; } .needs small { font-size: 15px; color: var(--muted); display: block; }
+.go { white-space: nowrap; }
+
+/* checklists */
+.row { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.row .d { color: var(--muted); font-size: 15px; line-height: 1.3; } .row.urgent .d { color: var(--accent); font-weight: 500; }
+.row a.t { text-decoration: none; line-height: 1.35; display: block; } .row a.t:hover { text-decoration: underline; }
+.row a.t small { display: block; color: var(--muted); font-size: 15px; }
+.ticks { display: flex; gap: 16px; }
+.tick { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; color: var(--muted); }
+.tick::before { content: ""; width: 20px; height: 20px; border: 1px solid var(--muted); border-radius: 3px; flex: none; background: center/14px no-repeat; }
+.tick:hover::before { border-color: var(--ink); }
+.tick[aria-checked="true"] { color: var(--ink); }
+.tick[aria-checked="true"]::before { background-color: var(--done); border-color: var(--done); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M2 7.5 5.5 11 12 3.5'/%3E%3C/svg%3E"); }
+.more { padding: 13px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted); text-align: left; }
+details { border-bottom: 1px solid var(--line); } summary { padding: 13px 0; cursor: pointer; color: var(--muted); } details .row:last-child { border: 0; }
+.guest { display: block; text-decoration: none; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.guest b { font-weight: 400; font-size: 18px; } .guest:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.guest .next { float: right; color: var(--accent); font-size: 15px; padding-left: 12px; } .guest .next.quiet { color: var(--muted); }
+.bar { display: flex; gap: 3px; margin-top: 9px; } .bar i { flex: 1; height: 4px; background: var(--line); position: relative; overflow: hidden; } .bar i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--done); }
+.empty { color: var(--muted); padding: 18px 0; margin: 0; }
+
+/* calendar */
+.months { display: flex; align-items: flex-start; gap: 24px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-top: 26px; scrollbar-width: none; }
+.months button { flex: none; padding: 10px 0 11px; text-align: left; color: var(--muted); font-weight: 300; font-size: 17px; line-height: 1.25; }
+.months small { display: block; font-size: 13px; font-weight: 400; min-height: 17px; } .months .on { color: var(--ink); font-weight: 500; box-shadow: inset 0 -2px var(--accent); }
+.month-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; margin: 30px 0 14px; }
+.cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.cal > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 12px 12px; }
+.cal .wd { font-size: 14px; color: var(--muted); padding-block: 7px; }
+.cell { min-height: 136px; text-decoration: none; display: flex; flex-direction: column; gap: 3px; }
+a.cell:hover .ti { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.cell .num { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+.cell .num .wk { display: none; }
+.cell .gu { font-size: 14px; color: var(--muted); line-height: 1.3; }
+.cell .ti { font-size: 16px; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cell.past { opacity: .55; } .cell.today .num { color: var(--ink); font-weight: 600; } .cell.out { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.cell.todo { box-shadow: inset 0 3px var(--accent); } .cell.todo .st { color: var(--accent); font-weight: 500; }
+.cell.open { background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--ink) 5%, transparent) 7px 8px); } .cell.open .st { color: var(--ink); }
+
+/* one episode, one guest */
+.crumb { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 26px; color: var(--muted); }
+.page { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 0 72px; align-items: start; }
+.block { border-top: 1px solid var(--line); padding: 16px 0 24px; } .block:first-child { border-top: 0; padding-top: 0; }
+.block-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
+.block p { margin: 6px 0 0; max-width: 66ch; white-space: pre-line; overflow-wrap: anywhere; } .block .big { font-size: 27px; font-weight: 300; line-height: 1.2; }
+.btn { border: 1px solid var(--line); border-radius: 3px; padding: 0 16px; min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--ink); } .btn.solid { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+aside { position: sticky; top: 90px; } aside .sec { margin-top: 30px; } aside .sec:first-child { margin-top: 0; }
+aside .tick { display: flex; width: 100%; font-size: 17px; border-bottom: 1px solid var(--line); min-height: 50px; }
+dl { margin: 14px 0 0; font-size: 15px; } dl div { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; } dt { color: var(--muted); } dd { margin: 0; text-align: right; }
+.steps { list-style: none; padding: 0; margin: 0; } .steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 8px 0; min-height: 60px; border-bottom: 1px solid var(--line); }
+.steps .m { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--muted); } .steps .ok .m { background: var(--done); border-color: var(--done); } .steps .next .m { background: var(--accent); border-color: var(--accent); }
+.steps b { font-weight: 400; font-size: 18px; } .steps small { display: block; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+label { display: block; color: var(--muted); font-size: 15px; margin: 18px 0 5px; }
+input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); padding: 10px 12px; font-size: 16px; } textarea { min-height: 92px; resize: vertical; }
+.setup { max-width: 520px; }
+#toast { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--ink); color: var(--paper); padding: 0 20px; min-height: 48px; border-radius: 3px; display: flex; align-items: center; gap: 18px; opacity: 0; pointer-events: none; transition: .18s; max-width: calc(100vw - 32px); z-index: 9; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } #toast button { text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+
+@media (max-width: 860px) {
+  .cols, .page { grid-template-columns: minmax(0, 1fr); } aside { position: static; grid-row: 1; margin-bottom: 34px; }
+  main.wrap { padding-top: 26px; } header .wrap { gap: 0 18px; } nav { order: 3; flex-basis: 100%; } nav a { padding: 6px 0 11px; } .name { flex: 1; padding-bottom: 6px; }
+  .needs li { grid-template-columns: minmax(0, 1fr); } .go { padding: 6px 0; justify-self: start; }
+  .row { grid-template-columns: 56px minmax(0, 1fr); align-items: start; } .row .ticks { grid-column: 2; }
+}
+@media (max-width: 680px) {
+  .cal { grid-template-columns: minmax(0, 1fr); border-left: 0; } .cal > * { border-right: 0; padding-inline: 0; } .cal .wd, .cell.none { display: none; }
+  .cell { min-height: 0; } .cell .num .wk { display: inline; } .cell.todo { box-shadow: none; border-left: 3px solid var(--accent); padding-left: 12px; } .cell.open { padding-left: 12px; } .cell.out { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="name" href="#home">Loose Leaf CMS</a>
+  <nav aria-label="Main"><a href="#home">Home</a><a href="#calendar">Calendar</a><a href="#youtube">YouTube</a></nav>
+  <button class="sync" id="sync"><i></i><span></span></button>
+</div></header>
+<div class="strip" id="strip" hidden><div class="wrap"></div></div>
+<main class="wrap" id="main"></main>
+<div id="toast" role="status"></div>
+<script>
+{
+/* ============================================================
+ * Loose Leaf CMS: micro/Maker, on top of the release schedule Sheet.
+ * Rule: if a status can be worked out from something that exists, nobody types it in.
+ * ============================================================ */
+const URGENT_DAYS = 7;        // "One week prior is usually the time I start to sweat."
+const OPEN_DAYS = 90;         // open release dates closer than this are listed on Home
+const LATE_DAYS = 14;         // an episode whose date has passed without its ticks stays listed this long
+const FIRST_ROWS = 8;
+const TZ = 'America/New_York'; // air dates are New York dates, wherever Tyler is
+
+/* ---------- small things ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fold = s => String(s || '').normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase();
+const slug = s => String(s || '').normalize('NFD').replace(/[^A-Za-z ]/g, '').trim().toLowerCase().replace(/ +/g, '-');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('llc_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('llc_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem('llc_' + k); } catch (e) {} },
+};
+const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+const at = iso => new Date(iso + 'T12:00:00Z');
+const fmt = (iso, o) => at(iso).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
+const short = iso => fmt(iso, { month: 'short', day: 'numeric' });
+const long = iso => fmt(iso, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const today = () => window.PREVIEW_TODAY || new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const daysTo = iso => Math.round((at(iso) - at(today())) / 864e5);
+const inDays = n => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 0 ? plural(-n, 'day') + ' ago' : 'In ' + n + ' days';
+const isLink = u => /^https:\/\//.test(u || '');
+
+/* ---------- data ---------- */
+const PREVIEW = window.PREVIEW_URL || '';
+let cfg = PREVIEW ? { preview: true } : store.get('cfg', null);
+let db = PREVIEW ? null : store.get('db', null);         // { episodes, guests, folders, sheet }
+let outbox = PREVIEW ? [] : store.get('outbox', []);
+let state = 'ok', problem = '', loadedAt = 0, filesNote = '';
+const ui = { all: false, month: '' };
+
+async function api(action, payload = {}) {
+  let res, j;
+  try { res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ action, token: cfg.token, ...payload }) }); }
+  catch (e) { throw new Error('No connection'); }
+  try { j = JSON.parse(await res.text()); } catch (e) { throw new Error('Google sent an error page instead of an answer'); }
+  if (!j.ok) { const e = new Error(j.error || 'Something went wrong'); e.server = true; throw e; }
+  return j.data;
+}
+const busy = e => !e.server || /lock|timed? ?out|too many|try again|service|busy|exceeded/i.test(e.message);
+
+/** A change shows at once here, and waits in the outbox until the Sheet has it. */
+function applyOp(op) {
+  const p = op.payload;
+  if (op.action === 'tick') { const e = db.episodes.find(x => x.n === p.n && x.date === p.date && x.code === p.code); if (e) e[p.field] = p.value; }
+  if (op.action === 'guest') {
+    let g = db.guests.find(x => fold(x.guest) === fold(p.guest));
+    if (!g) db.guests.push(g = { guest: p.guest, code: '', kind: 'new', doc: '', cuts: false, titles: false, before: 0, notes: '' });
+    g[p.field] = p.value;
+  }
+}
+function change(action, payload) {
+  const op = { action, payload };
+  applyOp(op);
+  if (!PREVIEW) { outbox.push(op); save(); flush(); }
+  render(true);
+}
+function save() { store.set('outbox', outbox); if (db) store.set('db', db); }
+
+let flushing = false, retry = 0;
+async function flush() {
+  if (flushing || PREVIEW || !cfg) return;
+  flushing = true;
+  while (outbox.length) {
+    setSync('pending');
+    try { await api(outbox[0].action, outbox[0].payload); outbox.shift(); save(); }
+    catch (e) {
+      if (busy(e) || /passphrase/i.test(e.message)) {          // keep it, try again later
+        problem = e.message; setSync('offline'); clearTimeout(retry); retry = setTimeout(flush, 20000); flushing = false; return;
+      }
+      outbox.shift(); save(); toast('Not saved: ' + e.message, null, 7000);
+      flushing = false; await refresh(); return;
+    }
+  }
+  flushing = false; problem = ''; setSync('ok');
+}
+
+let loading = false;
+async function refresh(fresh) {
+  if (loading || !cfg) return;
+  loading = true;
+  try {
+    if (PREVIEW) { db = await (await fetch(PREVIEW)).json(); render(); return; }
+    await flush();
+    if (state !== 'offline') setSync('pending');
+    const d = await api('bootstrap');
+    const older = new Map((db && db.episodes || []).filter(e => e.desc != null).map(e => [e.n + e.date + e.code, e]));
+    d.episodes.forEach(e => { const o = older.get(e.n + e.date + e.code); if (e.desc == null && o) Object.assign(e, { desc: o.desc, length: o.length, category: o.category, quote: o.quote }); });
+    db = { ...d, folders: (db && db.folders) || null };
+    outbox.forEach(applyOp);
+    loadedAt = Date.now(); problem = ''; save(); setSync(outbox.length ? 'pending' : 'ok'); render(true);
+    try {
+      const f = await api('files', { fresh: !!fresh });
+      db.folders = f.folders; db.guests = f.guests; outbox.forEach(applyOp);
+      filesNote = f.found ? '' : 'The guest folder wasn’t found in Drive, so missing files can’t be checked.';
+    } catch (e) { filesNote = 'Drive couldn’t be read just now, so guest files may be out of date.'; }
+    save(); render(true);
+  } catch (e) { problem = e.message; setSync('offline'); if (!db) render(); }
+  finally { loading = false; }
+}
+
+function setSync(s) {
+  state = s; const b = $('#sync');
+  b.className = 'sync ' + s; b.hidden = !cfg;
+  $('span', b).textContent = PREVIEW ? 'Preview' : s === 'ok' ? 'Up to date' : s === 'pending' ? (outbox.length ? 'Saving' : 'Updating') : outbox.length ? plural(outbox.length, 'change') + ' waiting' : 'Offline copy';
+  b.title = problem || (PREVIEW ? '' : 'Check the Sheet again');
+  const st = $('#strip'), msg = PREVIEW ? 'A preview with a copy of your Sheet from December 27. You can tick things, but nothing here is saved.' : /passphrase/i.test(problem) ? 'The Sheet didn’t accept the passphrase. Fix it in Connection, at the bottom of Home.' : '';
+  st.hidden = !msg; $('.wrap', st).textContent = msg;
+}
+
+/* ---------- what the data means ---------- */
+const filled = e => !!(e.code || e.guest);
+const ready = e => e.produced && e.scheduled;
+const upcoming = () => db.episodes.filter(e => e.date >= today());
+const unfinished = () => db.episodes.filter(e => filled(e) && !ready(e) && daysTo(e.date) >= -LATE_DAYS);
+const lacks = e => !e.produced ? (e.scheduled ? 'Not produced' : 'Not produced or scheduled') : 'Produced, not scheduled';
+
+/** Which files a guest's folder has, from the file names. */
+function fileCheck(folder, archive) {
+  const text = folder.files.filter(f => f.google || /\.(docx?|txt|pdf|rtf)$/i.test(f.name));
+  const isMicro = f => { const n = fold(f.name.replace(/\.[a-z]+$/i, '')); return n === fold(folder.guest) || /micromaker/.test(n); };
+  const micro = text.some(isMicro), missing = [];
+  if (!folder.files.some(f => /\.srt$/i.test(f.name))) missing.push('full SRT');
+  if (!text.some(f => !isMicro(f))) missing.push('full transcript');
+  if (archive && !micro) missing.push('old micro/Maker transcript');
+  return missing;
+}
+
+/** Every guest with where they are. Only cuts and titles are ticked by hand; the rest is worked out. */
+function guests() {
+  const by = new Map();
+  const get = name => { const k = fold(name); if (!by.has(k)) by.set(k, { name, row: null, folder: null, eps: [] }); return by.get(k); };
+  db.episodes.filter(e => e.guest).forEach(e => get(e.guest).eps.push(e));
+  db.guests.forEach(g => { get(g.guest).row = g; });
+  (db.folders || []).forEach(f => { get(f.guest).folder = f; });
+  return [...by.values()].map(g => {
+    const r = g.row || {}, archive = r.kind === 'archive';
+    // An archive guest's new episodes are the ones numbered after the codes they already had
+    const batch = archive ? g.eps.filter(e => { const m = /^(.*)-(\d+)$/.exec(e.code); return !m || m[1] !== r.code || Number(m[2]) > r.before; }) : g.eps;
+    const inSheet = batch.length > 0, missing = g.folder ? fileCheck(g.folder, archive) : null;
+    const made = batch.filter(e => e.produced).length, sched = batch.filter(e => e.scheduled).length, n = batch.length;
+    const doc = isLink(r.doc);
+    const steps = [
+      { k: 'files', label: 'Files in', ok: inSheet || doc || (missing && !missing.length), note: missing && missing.length && !inSheet && !doc ? 'Missing: ' + missing.join(', ') : !g.folder && !inSheet && !doc ? 'No Drive folder yet' : '' },
+      { k: 'doc', label: 'Guest doc built', ok: inSheet || doc, note: !inSheet && !doc ? 'Claude builds this' : '' },
+      { k: 'cuts', label: 'Cuts approved', ok: inSheet || !!r.cuts }, { k: 'titles', label: 'Titles picked', ok: inSheet || !!r.titles },
+      { k: 'sheet', label: 'In the release sheet', ok: inSheet, note: inSheet ? plural(n, 'episode') : 'With Claude, once cuts and titles are done' },
+      { k: 'produced', label: 'Produced', ok: inSheet && made === n, part: n ? made / n : 0, note: inSheet ? made + ' of ' + n : '' },
+      { k: 'scheduled', label: 'Scheduled', ok: inSheet && sched === n, part: n ? sched / n : 0, note: inSheet ? sched + ' of ' + n : '' },
+    ];
+    const next = steps.find(s => !s.ok);
+    return { ...g, archive, batch, doc: doc ? r.doc : '', missing, steps, next, inSheet, done: !next };
+  });
+}
+function nextLabel(g) {
+  const k = g.next && g.next.k;
+  return !k ? 'Done' : k === 'files' ? 'Files missing' : k === 'doc' ? 'Doc to be built' : k === 'cuts' || k === 'titles' ? (k === 'cuts' && !g.steps[3].ok ? 'Cuts and titles' : k === 'cuts' ? 'Cuts to approve' : 'Titles to pick')
+    : k === 'sheet' ? 'Ready to schedule' : g.next.label + ' ' + g.next.note;
+}
+const yours = g => g.next && ['files', 'cuts', 'titles', 'sheet'].includes(g.next.k);
+const askFor = g => `Let’s schedule the approved micro/Maker episodes for ${g.name}. The guest doc is ${g.doc || '(no link yet)'}. Check the dates in the release sheet, propose the spacing, and write nothing until I approve it.`;
+
+function openDates() { return upcoming().filter(e => !filled(e) && daysTo(e.date) <= OPEN_DAYS); }
+
+function needs(gs) {
+  const out = [];
+  unfinished().filter(e => daysTo(e.date) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, when: inDays(daysTo(e.date)), title: e.title || e.code, sub: `${e.guest}, ${short(e.date)}. ${lacks(e)}`, href: '#ep-' + e.n, go: 'Open episode' }));
+  gs.filter(g => g.next && (g.next.k === 'cuts' || g.next.k === 'titles')).forEach(g => out.push({ when: 'Guest doc', title: g.name, sub: [!g.steps[2].ok && 'Cuts to approve', !g.steps[3].ok && 'Titles to pick'].filter(Boolean).join(', ') + (g.row.notes ? '. ' + g.row.notes : ''), href: g.doc, go: 'Open the doc', mine: '#guest-' + slug(g.name) }));
+  gs.filter(g => g.next && g.next.k === 'sheet').forEach(g => out.push({ when: 'Approved', title: g.name, sub: 'Ready to schedule', href: '#guest-' + slug(g.name), go: 'Open guest' }));
+  const od = openDates();
+  if (od.length) out.push({ when: 'Open dates', title: plural(od.length, 'open release date'), sub: 'The first is ' + fmt(od[0].date, { weekday: 'long', month: 'long', day: 'numeric' }) + (od.length > 1 ? ', then ' + od.slice(1, 5).map(e => short(e.date)).join(', ') + (od.length > 5 ? ' and more' : '') : ''), href: '#calendar-' + od[0].date.slice(0, 7), go: 'See the calendar' });
+  gs.filter(g => g.folder && g.next && g.next.k === 'files').forEach(g => out.push({ when: 'Files missing', title: g.name, sub: 'Needs the ' + g.missing.join(', ').replace(/, ([^,]*)$/, ' and $1'), href: g.folder.url, go: 'Open the folder', mine: '#guest-' + slug(g.name) }));
+  return out;
+}
+
+/* ---------- pieces ---------- */
+const link = (href, html, cls = '') => /^#/.test(href) ? `<a class="${cls}" href="${esc(href)}">${html}</a>` : isLink(href) ? `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${html}</a>` : '';
+const tick = (e, field, label) => `<button class="tick" role="checkbox" aria-checked="${!!e[field]}" aria-label="${esc(label + ': ' + (e.title || e.code))}" data-tick="${field}" data-n="${e.n}">${label}</button>`;
+const epRow = (e, ticks, sub) => `<div class="row ${daysTo(e.date) <= URGENT_DAYS && !ready(e) && ticks !== 'yt' ? 'urgent' : ''}"><div class="d">${short(e.date)}</div>
+  <a class="t" href="#ep-${e.n}">${esc(e.title || e.code)}<small>${esc(sub || e.guest)}</small></a>
+  <div class="ticks">${ticks === 'yt' ? tick(e, 'youtube', 'YouTube') : tick(e, 'produced', 'Produced') + tick(e, 'scheduled', 'Scheduled')}</div></div>`;
+const guestRow = g => `<a class="guest" href="#guest-${slug(g.name)}"><span class="next ${yours(g) ? '' : 'quiet'}">${esc(nextLabel(g))}</span><b>${esc(g.name)}</b>
+  <span class="bar">${g.steps.map(s => `<i style="--w:${s.ok ? 100 : Math.round((s.part || 0) * 100)}%"></i>`).join('')}</span></a>`;
+
+/* ---------- screens ---------- */
+function home() {
+  const gs = guests(), list = needs(gs), todo = unfinished(), urgent = list.filter(x => x.urgent).length;
+  const nextUp = todo.find(e => daysTo(e.date) > URGENT_DAYS);
+  const h = urgent ? plural(urgent, 'episode needs', 'episodes need') + ' finishing this week' : list.length ? 'Nothing is urgent' : 'Nothing needs you';
+  const lead = nextUp ? `${urgent ? 'After that, the' : 'The'} next one to produce is ${esc(nextUp.guest)}, airing ${fmt(nextUp.date, { weekday: 'long', month: 'long', day: 'numeric' })}. That’s ${daysTo(nextUp.date)} days away.` : 'Every episode in the sheet is produced and scheduled.';
+  const readyEps = upcoming().filter(e => filled(e) && ready(e));
+  const order = { cuts: 0, titles: 0, sheet: 1, files: 2, doc: 3, produced: 4, scheduled: 5 };
+  const going = gs.filter(g => !g.done).sort((a, b) => order[a.next.k] - order[b.next.k] || a.name.localeCompare(b.name));
+  const finished = gs.filter(g => g.done).sort((a, b) => a.name.localeCompare(b.name));
+  const shown = ui.all ? todo : todo.slice(0, FIRST_ROWS);
+  return `<h1>${h}</h1><p class="lead">${lead}</p>
+  ${list.length ? `<ul class="needs" aria-label="Needs you now">${list.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><span class="when">${esc(x.when)}</span><div><b>${x.mine ? link(x.mine, esc(x.title)) : esc(x.title)}</b><small>${esc(x.sub)}</small></div>${link(x.href, x.go, 'go')}</li>`).join('')}</ul>` : ''}
+  ${filesNote ? `<p class="empty">${esc(filesNote)}</p>` : ''}
+  <div class="cols">
+    <section><div class="sec"><h2>Episodes</h2><span>${todo.length} to do</span></div>
+      ${shown.map(e => epRow(e)).join('') || '<p class="empty">All produced and scheduled.</p>'}
+      ${todo.length > FIRST_ROWS ? `<button class="more" data-act="all">${ui.all ? 'Show fewer' : 'Show all ' + todo.length}</button>` : ''}
+      <details data-keep="eps"><summary>${plural(readyEps.length, 'episode')} ready to air</summary>${readyEps.map(e => epRow(e)).join('')}</details>
+    </section>
+    <section><div class="sec"><h2>Guests</h2><span>${going.length} in progress</span></div>
+      ${going.map(guestRow).join('') || '<p class="empty">No guests in progress.</p>'}
+      <details data-keep="guests"><summary>${plural(finished.length, 'guest')} done</summary>${finished.map(g => `<a class="guest" href="#guest-${slug(g.name)}"><b>${esc(g.name)}</b></a>`).join('')}</details>
+    </section>
+  </div>
+  <section class="btns">${link(db.sheet, 'Open the release sheet', 'btn')}${PREVIEW ? '' : '<a class="btn" href="#connection">Connection</a>'}</section>`;
+}
+
+function calendar(arg) {
+  const months = [...new Set(db.episodes.map(e => e.date.slice(0, 7)))].sort(), now = today().slice(0, 7);
+  const m = months.includes(arg) ? arg : months.includes(ui.month) ? ui.month : months.find(x => x >= now) || months[months.length - 1];
+  ui.month = m;
+  const on = new Map(db.episodes.map(e => [e.date, e]));
+  const inMonth = db.episodes.filter(e => e.date.startsWith(m));
+  const count = (list, f) => list.filter(f).length;
+  const d = at(m + '-01'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  const cells = [], iso = x => x.toISOString().slice(0, 10);
+  while (iso(d).slice(0, 7) <= m) { for (let i = 0; i < 5; i++) { cells.push(iso(d)); d.setUTCDate(d.getUTCDate() + 1); } d.setUTCDate(d.getUTCDate() + 2); }
+  // a first week that belongs wholly to the month before (the 1st fell on a weekend) is left out
+  const weeks = []; for (let i = 0; i < cells.length; i += 5) weeks.push(cells.slice(i, i + 5));
+  const cell = day => {
+    const e = on.get(day), past = day < today(), out = !day.startsWith(m), num = `<span class="num"><span><span class="wk">${fmt(day, { weekday: 'long' })} </span>${Number(day.slice(8))}${out ? ' ' + fmt(day, { month: 'short' }) : ''}</span>`;
+    const cls = `cell ${past ? 'past' : ''} ${day === today() ? 'today' : ''} ${out ? 'out' : ''}`;
+    if (!e) return `<div class="${cls} none">${num}</span></div>`;
+    if (!filled(e)) return `<div class="${cls} open">${num}<span class="st">${past ? 'Nothing aired' : 'Open'}</span></span></div>`;
+    const st = ready(e) ? (past ? '' : 'Ready') : past ? 'Not ticked' : e.produced ? 'To schedule' : 'To produce';
+    return `<a class="${cls} ${ready(e) ? '' : 'todo'}" href="#ep-${e.n}">${num}<span class="st">${st}</span></span><span class="gu">${esc(e.guest)}</span><span class="ti">${esc(e.title || e.code)}</span></a>`;
+  };
+  const start = Math.max(0, months.findIndex(x => x >= now) - 1), tabs = ui.older || m < months[start] ? months : months.slice(start);
+  const o = count(inMonth, e => !filled(e) && e.date >= today()), t = count(inMonth, e => filled(e) && !ready(e)), r = count(inMonth, e => filled(e) && ready(e));
+  return `<h1>Calendar</h1>
+  <div class="months" role="tablist">${tabs.length < months.length ? '<button data-act="older">Earlier</button>' : ''}${tabs.map(x => {
+    const l = db.episodes.filter(e => e.date.startsWith(x) && e.date >= today()), op = count(l, e => !filled(e));
+    return `<button role="tab" aria-selected="${x === m}" class="${x === m ? 'on' : ''}" data-month="${x}">${fmt(x + '-01', x.slice(0, 4) === now.slice(0, 4) || x.endsWith('-01') ? { month: 'short', year: 'numeric' } : { month: 'short' })}<small>${op ? op + ' open' : ''}</small></button>`; }).join('')}</div>
+  <div class="month-h"><h2>${fmt(m + '-01', { month: 'long', year: 'numeric' })}</h2><span class="muted">${[r && r + ' ready or aired', t && t + ' to finish', o && o + ' open'].filter(Boolean).join(', ')}</span></div>
+  <div class="cal">${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(x => `<div class="wd">${x}</div>`).join('')}${weeks.filter(w => w.some(x => x.startsWith(m))).map(w => w.map(cell).join('')).join('')}</div>`;
+}
+
+/** The description cell holds the synopsis, then the standard footer. */
+function splitDesc(s) {
+  s = String(s || '').trim();
+  const m = /^(micro\/Maker (episodes )?releases?\b|Listen to music\/Maker\b|Support Loose Leaf\b|micro\/Maker is a production\b)/im.exec(s);
+  return m ? [s.slice(0, m.index).trim(), s.slice(m.index).trim()] : [s, ''];
+}
+let copies = [];
+const copyBlock = (label, text, big) => { if (!text) return ''; copies.push(text); return `<div class="block"><div class="block-h">${label}<button class="btn" data-copy="${copies.length - 1}">Copy</button></div><p class="${big ? 'big' : ''}">${esc(text)}</p></div>`; };
+
+function episodePage(n) {
+  const i = db.episodes.findIndex(e => e.n === n), e = db.episodes[i];
+  if (!e) return `<h1>No episode ${esc(n)}</h1><p class="lead"><a href="#calendar">Back to the calendar</a></p>`;
+  const near = step => { let j = i + step; while (db.episodes[j] && !filled(db.episodes[j])) j += step; return db.episodes[j]; };
+  const p = near(-1), q = near(1);
+  const crumb = `<div class="crumb"><span>${p ? `<a href="#ep-${p.n}">Previous</a>` : ''}</span><a href="#calendar-${e.date.slice(0, 7)}">${fmt(e.date, { month: 'long' })}</a><span>${q ? `<a href="#ep-${q.n}">Next</a>` : ''}</span></div>`;
+  if (!filled(e)) return crumb + `<h1>Open date</h1><p class="lead">${long(e.date)}, episode ${e.n}. Nothing is scheduled here yet.</p>`;
+  if (e.desc == null && !PREVIEW) fetchEpisode(e);
+  const [syn, foot] = splitDesc(e.desc);
+  const n2 = daysTo(e.date);
+  let text;
+  if (e.desc == null) text = `<p class="empty">${PREVIEW ? 'The synopsis for older episodes loads from the Sheet in the real app.' : state === 'offline' ? 'The synopsis isn’t saved on this device and needs a connection.' : 'Getting the synopsis from the Sheet'}</p>`;
+  else { const both = syn && foot; if (both) copies.push(String(e.desc).trim());
+    text = copyBlock('Synopsis', syn) + copyBlock('Footer', foot) + copyBlock('Pull quote', e.quote) + (syn ? '' : '<p class="empty">No synopsis in the Sheet yet.</p>'); }
+  const full = e.desc != null && syn && foot ? copies.indexOf(String(e.desc).trim()) : -1;
+  return crumb + `<div class="page"><div>${copyBlock('Title', e.title, true) || '<p class="empty">No title in the Sheet yet.</p>'}${text}
+    ${full >= 0 ? `<button class="btn solid" data-copy="${full}">Copy synopsis and footer together</button>` : ''}</div>
+  <aside><div class="sec"><h2>${short(e.date)}</h2><span class="${!ready(e) && n2 <= URGENT_DAYS ? 'hot' : ''}">${inDays(n2)}</span></div>
+    ${tick(e, 'produced', 'Produced')}${tick(e, 'scheduled', 'Scheduled')}
+    <dl><div><dt>Guest</dt><dd><a href="#guest-${slug(e.guest)}">${esc(e.guest)}</a></dd></div><div><dt>Episode</dt><dd>${e.n}</dd></div><div><dt>Code</dt><dd>${esc(e.code)}</dd></div>
+    ${e.length ? `<div><dt>Length</dt><dd>${esc(e.length)}</dd></div>` : ''}${e.category ? `<div><dt>Category</dt><dd>${esc(e.category)}</dd></div>` : ''}</dl>
+    <div class="sec"><h2>Optional</h2></div>${tick(e, 'youtube', 'YouTube')}</aside></div>`;
+}
+const asked = new Set();
+async function fetchEpisode(e) {
+  const k = e.n + e.code; if (asked.has(k)) return; asked.add(k);
+  try { const d = await api('episode', { n: e.n, date: e.date, code: e.code }); const now = db.episodes.find(x => x.n === e.n && x.code === e.code);
+    if (now) Object.assign(now, { desc: d.desc || '', length: d.length, category: d.category, quote: d.quote }); save(); if (location.hash === '#ep-' + e.n) render(true); }
+  catch (err) { asked.delete(k); if (err.server) toast(err.message); }
+}
+
+function guestPage(s) {
+  const g = guests().find(x => slug(x.name) === s);
+  if (!g) return `<h1>Guest not found</h1><p class="lead"><a href="#home">Back to Home</a></p>`;
+  const r = g.row || {}, early = !g.inSheet;
+  const act = k => k === 'files' && g.folder ? link(g.folder.url, 'Open folder') : k === 'doc' && g.doc ? link(g.doc, 'Open doc')
+    : (k === 'cuts' || k === 'titles') && early && g.doc ? `<button class="tick" role="checkbox" aria-checked="${!!r[k]}" data-guest="${esc(g.name)}" data-field="${k}">${k === 'cuts' ? 'Approved' : 'Picked'}</button>` : '';
+  if (g.next && g.next.k === 'sheet') copies.push(askFor(g));
+  // Tyler produces one guest at a time, so everything can be ticked from here. Rows keep their place when ticked.
+  const old = g.eps.filter(e => e.date < today() && ready(e)), now = g.eps.filter(e => !old.includes(e)), left = now.filter(e => !ready(e)).length;
+  const row = e => epRow(e, '', e.code + (e.date < today() ? ', aired ' + e.date.slice(0, 4) : e.length ? ', ' + e.length : ''));
+  const episodes = `<section><div class="sec"><h2>Episodes</h2><span>${left ? left + ' of ' + now.length + ' to do' : now.length ? 'all ' + now.length + ' ready' : ''}</span></div>
+    ${now.map(row).join('') || `<p class="empty">${old.length ? 'Nothing coming up.' : 'Nothing in the release sheet yet.'}</p>`}
+    ${old.length ? `<details data-keep="aired"><summary>${plural(old.length, 'episode')} already aired</summary>${old.map(row).join('')}</details>` : ''}</section>`;
+  const checklist = `<section><div class="sec"><h2>Checklist</h2></div><ol class="steps">${g.steps.map(x => `<li class="${x.ok ? 'ok' : x === g.next ? 'next' : ''}"><span class="m"></span><div><b>${x.label}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>${act(x.k)}</li>`).join('')}</ol>
+    ${g.next && g.next.k === 'sheet' ? `<div class="btns"><button class="btn solid" data-copy="${copies.length - 1}">Copy the request for Claude</button></div>` : ''}
+    ${g.folder && g.folder.files.length ? `<p class="muted">In the folder: ${g.folder.files.map(f => esc(f.name)).join(', ')}</p>` : ''}
+    ${early ? `<label for="g-doc">Guest doc link</label><input id="g-doc" data-save="doc" data-name="${esc(g.name)}" value="${esc(r.doc || '')}" placeholder="https://claude.ai/artifact/…">
+    <label for="g-notes">Notes, such as spellings to check</label><textarea id="g-notes" data-save="notes" data-name="${esc(g.name)}">${esc(r.notes || '')}</textarea>` : ''}</section>`;
+  return `<div class="crumb"><a href="#home">Home</a></div><h1>${esc(g.name)}</h1><p class="lead">${g.archive ? 'Back from the archive for new episodes. ' : ''}${g.done ? 'Everything is produced and scheduled.' : g.inSheet ? plural(left, 'episode') + ' left to finish.' : 'Next: ' + esc(nextLabel(g).toLowerCase()) + '.'}</p>
+  <div class="cols">${early ? checklist + episodes : episodes + checklist}</div>`;
+}
+
+function youtube() {
+  const aired = db.episodes.filter(e => filled(e) && e.date < today()), missing = aired.filter(e => !e.youtube), last = aired.filter(e => e.youtube).pop();
+  return `<h1>${missing.length ? plural(missing.length, 'episode') + ' not on YouTube' : 'YouTube is caught up'}</h1>
+  <p class="lead">Optional. Nothing here shows up on Home. ${aired.length - missing.length} of ${aired.length} aired episodes are ticked${last ? '; the latest aired ' + short(last.date) : ''}.</p>
+  <section><div class="sec"><h2>Oldest first</h2></div>${missing.map(e => epRow(e, 'yt')).join('') || '<p class="empty">Nothing to catch up on.</p>'}</section>`;
+}
+
+function connection() {
+  const c = cfg || {};
+  return `<div class="setup"><h1>${cfg ? 'Connection' : 'Connect your Sheet'}</h1><p class="lead">Both of these come from the Apps Script in your release sheet. They’re kept only in this browser.</p>
+  <form id="conn"><label for="c-url">Web app URL, ending in /exec</label><input id="c-url" value="${esc(c.url || '')}" autocomplete="off" required>
+  <label for="c-token">Passphrase</label><input id="c-token" type="password" value="" placeholder="${cfg ? 'Leave empty to keep the current one' : ''}" autocomplete="off" ${cfg ? '' : 'required'}>
+  <div class="btns"><button class="btn solid">Connect</button>${cfg ? '<button type="button" class="btn" data-act="forget">Forget this device</button>' : ''}</div><p id="c-msg" class="hot" role="alert"></p></form></div>`;
+}
+
+/* ---------- drawing and clicks ---------- */
+function render(keep) {
+  const h = location.hash.slice(1) || 'home', el = $('#main'), typing = document.activeElement;
+  // Never redraw under someone's typing; the next draw picks it up
+  if (keep && typing && el.contains(typing) && /^(INPUT|TEXTAREA)$/.test(typing.tagName)) return;
+  const opened = [...el.querySelectorAll('details[open]')].map(d => d.dataset.keep), y = scrollY;
+  const focus = keep && typing && el.contains(typing) ? [...typing.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
+  copies = [];
+  el.innerHTML = !cfg || (h === 'connection' && !PREVIEW) ? connection() : !db ? `<p class="lead">${problem ? esc(problem) + '. <a href="#connection">Check the connection</a>' : 'Reading the release sheet'}</p>`
+    : h.startsWith('calendar') ? calendar(h.slice(9)) : h.startsWith('ep-') ? episodePage(Number(h.slice(3))) : h.startsWith('guest-') ? guestPage(h.slice(6)) : h === 'youtube' ? youtube() : home();
+  document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + (/^(calendar|ep-)/.test(h) ? 'calendar' : h === 'youtube' ? h : 'home'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  $('nav').hidden = !cfg;
+  if (keep) { opened.forEach(k => { const d = $(`details[data-keep="${k}"]`, el); if (d) d.open = true; }); scrollTo(0, y); if (focus) { const f = $(focus, el); if (f) f.focus({ preventScroll: true }); } } else scrollTo(0, 0);
+  const on = $('.months .on', el); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 60;
+}
+
+function toast(msg, undo, ms = 5000) {
+  const t = $('#toast'); t.textContent = msg;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { t.classList.remove('show'); undo(); }; t.append(b); }
+  t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; a.style.position = 'fixed'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) return toast('This browser blocked copying. Select the text instead.'); }
+  toast('Copied', null, 1600);
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.tick) {
+    const e = db.episodes.find(x => x.n === Number(d.n)), field = d.tick, value = !e[field], p = { n: e.n, date: e.date, code: e.code, field };
+    change('tick', { ...p, value });
+    toast(({ produced: 'Produced', scheduled: 'Scheduled', youtube: 'YouTube' })[field] + (value ? ' ticked: ' : ' unticked: ') + (e.title || e.code), () => change('tick', { ...p, value: !value }));
+  } else if (d.guest) { const g = guests().find(x => x.name === d.guest); change('guest', { guest: d.guest, field: d.field, value: !(g.row && g.row[d.field]) }); }
+  else if (d.copy) copy(copies[d.copy]);
+  else if (d.month) { ui.month = d.month; history.replaceState(null, '', '#calendar-' + d.month); render(true); }
+  else if (d.act === 'older') { ui.older = true; render(true); }
+  else if (d.act === 'all') { ui.all = !ui.all; render(true); }
+  else if (d.act === 'forget') {
+    if (outbox.length && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = plural(outbox.length, 'unsaved change') + ' will be lost. Forget anyway'; return; }
+    ['cfg', 'db', 'outbox'].forEach(store.del); location.hash = ''; location.reload();
+  } else if (b.id === 'sync' && !PREVIEW) refresh(true);
+});
+document.addEventListener('change', ev => {
+  const i = ev.target, f = i.dataset.save; if (!f) return;
+  const v = i.value.trim();
+  if (f === 'doc' && v && !isLink(v)) return toast('The link should start with https://');
+  i.blur(); change('guest', { guest: i.dataset.name, field: f, value: v }); toast('Saved', null, 1600);
+});
+document.addEventListener('submit', async ev => {
+  if (ev.target.id !== 'conn') return; ev.preventDefault();
+  const was = cfg, msg = $('#c-msg'), url = $('#c-url').value.trim(), token = $('#c-token').value.trim() || (cfg && cfg.token) || '';
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { msg.textContent = 'That should start with https://script.google.com and end in /exec.'; return; }
+  cfg = { url, token }; msg.textContent = 'Connecting';
+  try { await api('bootstrap'); store.set('cfg', cfg); problem = ''; state = 'ok'; location.hash = '#home'; await refresh(); render(); }
+  catch (e) { cfg = was; msg.textContent = e.message + '.'; }
+});
+addEventListener('hashchange', () => render());
+addEventListener('online', () => refresh());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !PREVIEW && Date.now() - loadedAt > 120000) refresh(); });
+
+setSync('ok'); render(); refresh();
+if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
