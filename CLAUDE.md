@@ -8,6 +8,7 @@ Tyler's production desk for micro/Maker and Living Classical: one place to see w
 
 - `index.html`: the whole app, vanilla JS, no build step. The look is Travel Hub's (white paper, thin Jost, hairlines, terracotta only for what's waiting).
 - `apps-script/Code.gs`: bound to the release schedule Sheet, deployed as a web app. The app POSTs `{action, token, ...}` as text. Actions: `bootstrap`, `episode`, `tick`, `files`, `guest`, `lc`, `lcTick`. Script Properties: `TOKEN`, `GUEST_FOLDER_ID`, `LC_SHEET_ID` (found by name on first use). **Script changes need Tyler to redeploy** (SETUP.md); app-only changes go live on push.
+- Refreshing: on open, on coming back to the tab after 2 min, on reconnecting, and with the **Refresh** button (Tyler asked for a big one), which skips the script's 5-minute copy of Drive and Living Classical. No timer: he didn't want one.
 - `sw.js`: opens offline. Bump `CACHE` when icons or the manifest change.
 - This repo is public. Never commit the Sheet ID, passphrase, script URL, guest doc links or any schedule data.
 

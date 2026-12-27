@@ -45,6 +45,7 @@ nav a { padding: 15px 0 13px; font-weight: 300; font-size: 17px; color: var(--mu
 nav a.on { color: var(--ink); font-weight: 500; box-shadow: inset 0 -2px var(--accent); }
 .sync { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 7px; min-height: 44px; }
 .sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--done); } .sync.pending i { background: #d8a136; } .sync.offline i { background: var(--muted); }
+#refresh { font-size: 17px; min-width: 124px; justify-content: center; margin: 8px 0; } #refresh:disabled { opacity: .55; cursor: default; }
 .strip { border-bottom: 1px solid var(--line); font-size: 15px; } .strip .wrap { padding-block: 9px; }
 
 main.wrap { padding-block: 38px 96px; }
@@ -139,6 +140,7 @@ input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 3px
 }
 @media (max-width: 680px) {
   .cal { grid-template-columns: minmax(0, 1fr); border-left: 0; } .cal > * { border-right: 0; padding-inline: 0; } .cal .wd, .cell.none { display: none; }
+  .name { font-size: 19px; } header .wrap { gap: 0 10px; } #refresh { min-width: 100px; padding: 0 10px; font-size: 16px; }
   nav { justify-content: space-between; gap: 0 10px; } nav a { font-size: 16px; }
   .cell { min-height: 0; } .cell .num .wk { display: inline; } .cell.todo { box-shadow: none; border-left: 3px solid var(--accent); padding-left: 12px; } .cell.open { padding-left: 12px; } .cell.out { display: none; }
 }
@@ -149,7 +151,8 @@ input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 3px
 <header><div class="wrap">
   <a class="name" href="#home">Loose Leaf CMS</a>
   <nav aria-label="Main"><a href="#home">Home</a><a href="#living-classical">Living Classical</a><a href="#calendar">micro/Maker</a><a href="#youtube">YouTube</a></nav>
-  <button class="sync" id="sync"><i></i><span></span></button>
+  <span class="sync" id="sync" role="status"><i></i><span></span></span>
+  <button class="btn solid" id="refresh">Refresh</button>
 </div></header>
 <div class="strip" id="strip" hidden><div class="wrap"></div></div>
 <main class="wrap" id="main"></main>
@@ -242,9 +245,11 @@ async function flush() {
   flushing = false; problem = ''; setSync('ok');
 }
 
-let loading = false;
+let loading = false, again = false, asking = false;      // asking: the Refresh button was pressed
 async function refresh(fresh) {
-  if (loading || !cfg) return;
+  if (!cfg) return;
+  if (fresh && !PREVIEW) { asking = true; setSync(state); }
+  if (loading) { again = again || !!fresh; return; }      // finish this round, then go again reading everything fresh
   loading = true;
   try {
     if (PREVIEW) { db = await (await fetch(PREVIEW)).json(); render(); return; }
@@ -255,7 +260,7 @@ async function refresh(fresh) {
     d.episodes.forEach(e => { const o = older.get(e.n + e.date + e.code); if (e.desc == null && o) Object.assign(e, { desc: o.desc, length: o.length, category: o.category, quote: o.quote }); });
     db = { ...d, folders: (db && db.folders) || null, lc: (db && db.lc) || null };
     outbox.forEach(applyOp);
-    loadedAt = Date.now(); problem = ''; save(); setSync(outbox.length ? 'pending' : 'ok'); render(true);
+    loadedAt = Date.now(); problem = ''; save(); render(true);
     try {
       const f = await api('files', { fresh: !!fresh });
       db.folders = f.folders; db.guests = f.guests; outbox.forEach(applyOp);
@@ -264,16 +269,18 @@ async function refresh(fresh) {
     save(); render(true);
     try { db.lc = await api('lc', { fresh: !!fresh }); lcNote = ''; outbox.forEach(applyOp); }
     catch (e) { lcNote = /Unknown action|Missing tab "Living/.test(e.message) ? 'Living Classical needs the updated script. The steps are in SETUP.md, under “Updating the script later”.' : 'Living Classical couldn’t be read just now: ' + e.message + '.'; }
-    save(); render(true);
-  } catch (e) { problem = e.message; setSync('offline'); if (!db) render(); }
-  finally { loading = false; }
+    save(); render(true); if (state !== 'offline') setSync(outbox.length ? 'pending' : 'ok');
+    if (asking && !again) toast(filesNote || lcNote ? 'Refreshed, but not everything could be read' : 'Everything is up to date', null, 2500);
+  } catch (e) { problem = e.message; setSync('offline'); if (asking) toast('Couldn’t refresh: ' + e.message, null, 5000); if (!db) render(); }
+  finally { loading = false; if (again) { again = false; refresh(true); } else if (asking) { asking = false; setSync(state); } }
 }
 
 function setSync(s) {
   state = s; const b = $('#sync');
   b.className = 'sync ' + s; b.hidden = !cfg;
   $('span', b).textContent = PREVIEW ? 'Preview' : s === 'ok' ? 'Up to date' : s === 'pending' ? (outbox.length ? 'Saving' : 'Updating') : outbox.length ? plural(outbox.length, 'change') + ' waiting' : 'Offline copy';
-  b.title = problem || (PREVIEW ? '' : 'Check the Sheet again');
+  b.title = problem;
+  const rb = $('#refresh'); rb.hidden = !cfg || !!PREVIEW; rb.disabled = asking; rb.textContent = asking ? 'Refreshing' : 'Refresh';
   const st = $('#strip'), msg = PREVIEW ? 'A preview with a copy of your Sheet from December 27. You can tick things, but nothing here is saved.' : /passphrase/i.test(problem) ? 'The Sheet didn’t accept the passphrase. Fix it in Connection, at the bottom of Home.' : '';
   st.hidden = !msg; $('.wrap', st).textContent = msg;
 }
@@ -688,7 +695,7 @@ document.addEventListener('click', ev => {
   else if (d.act === 'forget') {
     if (outbox.length && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = plural(outbox.length, 'unsaved change') + ' will be lost. Forget anyway'; return; }
     ['cfg', 'db', 'outbox'].forEach(store.del); location.hash = ''; location.reload();
-  } else if (b.id === 'sync' && !PREVIEW) refresh(true);
+  } else if (b.id === 'refresh') refresh(true);
 });
 document.addEventListener('change', ev => {
   const i = ev.target, f = i.dataset.save; if (!f) return;
