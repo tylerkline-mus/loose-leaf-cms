@@ -389,6 +389,7 @@ function readRundown(text) {
   const eps = {}; let n = 0, part = '', mail = false;
   String(text).split(/\r?\n/).forEach(line => {
     const l = line.trim();
+    if (/^[\s_*=~.\-–—]{3,}$/.test(l)) return;               // a divider line, not copy
     if (/email highlights/i.test(l) && l.length < 80) { mail = true; n = 0; return; }
     let m = /^LC\s+Ep\.?\s*0*(\d+)\b(.*)$/i.exec(l);
     if (m && l.length < 60) { const h = /hour\s*([12])\s*promo/i.exec(m[2]); n = +m[1]; part = h ? 'promo' + h[1] : /web\s*post/i.test(m[2]) ? 'web' : ''; return; }
@@ -405,7 +406,7 @@ const surnames = w => w.split(/;| and | & /).map(x => fold(x.replace(/,?\s+(jr|s
 function webpostGaps(ep, web) {
   const pieces = ep.hours.flatMap(h => h.pieces), all = fold(web), names = pieces.flatMap(p => surnames(p.w));
   const list = web.split('\n'), from = list.findIndex(l => /^hour 1$/i.test(l.trim()));
-  const extra = from < 0 ? [] : list.slice(from).map(l => l.replace(/^[\s*•\-–]+/, '').trim()).filter(l => l && !/^hour [12]$/i.test(l) && !names.some(s => fold(l).includes(s)));
+  const extra = from < 0 ? [] : list.slice(from).map(l => l.replace(/^[\s*•\-–]+/, '').trim()).filter(l => /\bby\b|['’]s?\s/i.test(l) && !names.some(s => fold(l).includes(s)));
   return { extra, missing: pieces.filter(p => surnames(p.w).length && !surnames(p.w).some(s => all.includes(s))) };
 }
 

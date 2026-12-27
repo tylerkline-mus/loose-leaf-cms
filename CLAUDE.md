@@ -38,7 +38,7 @@ Tyler's production desk for micro/Maker and Living Classical: one place to see w
 - Steps: Programmed (both hours have pieces and are within 2 min of full) → Copy (two promos and a webpost in the month's rundown doc) → Script (a doc named `Ep054 …`) → **Recorded (its script is in `04 Script Archive`; Tyler confirmed)** → Produced, PRX, Mixcloud (his ticks). Patreon early access is an optional tick for now; he wants it to become routine.
 - Urgent at 7 days before the Sunday it starts. The true last moment is late Saturday night.
 - Station email: the month's highlights, written in the rundown doc; comes up 14 days before the month's first episode; one `Sent` tick per month.
-- `webpostGaps` compares composers' surnames in the scheduler with the webpost and its playlist.
+- `webpostGaps` compares composers' surnames in the scheduler with the webpost and its playlist. Divider lines (`______`) in the rundown docs are dropped, and only playlist lines that name someone ("X by Y", "Y's X") are compared.
 - Scheduler quirks: labels are in column A or B, titles may be followed by blank rows or carry the wrong number, the last block is a blank template. Go by `Episode Number`, never the title.
 - Docs are read through the plain-text download so the script needs no permission to edit docs.
 - Living Classical tab: Key (`LC-054` or `2027-01`), Produced, PRX, Mixcloud, Patreon, Highlights sent, Notes, Updated. A row with Key `Link: Name` and an address in Notes becomes a button on the Living Classical page.
