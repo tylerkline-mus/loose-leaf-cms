@@ -24,6 +24,7 @@ Tyler's production desk for micro/Maker and Living Classical: one place to see w
 - Order on Home: unfinished episodes within `URGENT_DAYS` (7, Tyler's number), guest docs with cuts or titles to do, approved guests, open dates within `OPEN_DAYS` (90), guests with files missing.
 - Episode finished = Produced and Scheduled. **YouTube is optional**: Tyler has mostly stopped, so it has its own page and never reaches Home.
 - Guest steps: Files in (Drive) → Doc (link in Guests) → Cuts, Titles (his two ticks) → In the sheet → Produced → Scheduled. Being in the sheet implies every earlier step.
+- micro/Maker episodes are always shown and copied as `### – Title` (`epName`, en dash), and dates always carry the year: Tyler pastes from here into the scheduler.
 - Tyler produces and schedules one guest at a time, so a guest's page has the Produced and Scheduled ticks for every episode, in date order; rows stay put when ticked.
 - Archive guests already have old episodes, so `Codes before` holds their highest old code number; anything above it (or under a new prefix) is the new batch. The script fills it in when it first sees the guest's folder.
 - Files are recognised by name (`fileCheck`): `.srt` = full SRT; a document named just after the guest = old micro/Maker transcript; any other document = full transcript.

@@ -182,7 +182,8 @@ const store = {
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const at = iso => new Date(iso + 'T12:00:00Z');
 const fmt = (iso, o) => at(iso).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
-const short = iso => fmt(iso, { month: 'short', day: 'numeric' });
+const short = iso => fmt(iso, { month: 'short', day: 'numeric', year: 'numeric' });
+const epName = e => e.n + ' – ' + (e.title || e.code);        // Tyler's naming: ### – Title
 const long = iso => fmt(iso, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const today = () => window.PREVIEW_TODAY || new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 const daysTo = iso => Math.round((at(iso) - at(today())) / 864e5);
@@ -342,7 +343,7 @@ function openDates() { return upcoming().filter(e => !filled(e) && daysTo(e.date
 
 function needs(gs) {
   const out = [];
-  unfinished().filter(e => daysTo(e.date) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, date: e.date, when: inDays(daysTo(e.date)), title: e.title || e.code, sub: `${e.guest}, ${short(e.date)}. ${lacks(e)}`, href: '#ep-' + e.n, go: 'Open episode' }));
+  unfinished().filter(e => daysTo(e.date) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, date: e.date, when: inDays(daysTo(e.date)), title: epName(e), sub: `${e.guest}, ${short(e.date)}. ${lacks(e)}`, href: '#ep-' + e.n, go: 'Open episode' }));
   out.forEach(x => { x.date = x.date || ''; });
   const lc = lcNeeds();
   out.push(...lc.filter(x => x.urgent)); out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -350,7 +351,7 @@ function needs(gs) {
   gs.filter(g => g.next && (g.next.k === 'cuts' || g.next.k === 'titles')).forEach(g => out.push({ when: 'Guest doc', title: g.name, sub: [!g.steps[2].ok && 'Cuts to approve', !g.steps[3].ok && 'Titles to pick'].filter(Boolean).join(', ') + (g.row.notes ? '. ' + g.row.notes : ''), href: g.doc, go: 'Open the doc', mine: '#guest-' + slug(g.name) }));
   gs.filter(g => g.next && g.next.k === 'sheet').forEach(g => out.push({ when: 'Approved', title: g.name, sub: 'Ready to schedule', href: '#guest-' + slug(g.name), go: 'Open guest' }));
   const od = openDates();
-  if (od.length) out.push({ when: 'Open dates', title: plural(od.length, 'open release date'), sub: 'The first is ' + fmt(od[0].date, { weekday: 'long', month: 'long', day: 'numeric' }) + (od.length > 1 ? ', then ' + od.slice(1, 5).map(e => short(e.date)).join(', ') + (od.length > 5 ? ' and more' : '') : ''), href: '#calendar-' + od[0].date.slice(0, 7), go: 'See the calendar' });
+  if (od.length) out.push({ when: 'Open dates', title: plural(od.length, 'open release date'), sub: 'The first is ' + fmt(od[0].date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (od.length > 1 ? ', then ' + od.slice(1, 5).map(e => fmt(e.date, { month: 'short', day: 'numeric' })).join(', ') + (od.length > 5 ? ' and more' : '') : ''), href: '#calendar-' + od[0].date.slice(0, 7), go: 'See the calendar' });
   gs.filter(g => g.folder && g.next && g.next.k === 'files').forEach(g => out.push({ when: 'Files missing', title: g.name, sub: 'Needs the ' + g.missing.join(', ').replace(/, ([^,]*)$/, ' and $1'), href: g.folder.url, go: 'Open the folder', mine: '#guest-' + slug(g.name) }));
   return out;
 }
@@ -448,7 +449,7 @@ function left(x) {
   x.left.forEach(([k, c]) => { if (k === 'mixcloud' && n.prx === c) return; const w = k === 'prx' && n.mixcloud === c ? 'schedule' : TODO[k]; by.set(c, [...(by.get(c) || []), w]); });
   return [...by].map(([c, w]) => c + ' to ' + w.join(', ').replace(/, ([^,]*)$/, ' and $1')).join('; ') || 'All done';
 }
-const monthName = m => fmt(m + '-01', { month: 'long' });
+const monthName = m => fmt(m + '-01', { month: 'long', year: 'numeric' });
 function lcMonths(eps) {
   return [...new Set(eps.map(e => e.month))].map(m => {
     const list = eps.filter(e => e.month === m), all = livingClassical().filter(e => e.month === m);
@@ -460,7 +461,7 @@ function lcMonths(eps) {
 function lcNeeds() {
   if (!db.lc) return [];
   const eps = lcAhead(), out = [];
-  eps.filter(e => !e.done && daysTo(e.start) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, date: e.start, when: inDays(daysTo(e.start)), title: 'Living Classical episode ' + e.n, sub: 'Airs ' + fmt(e.start, { weekday: 'long', month: 'long', day: 'numeric' }) + '. Still to ' + lcLacks(e), href: '#lc-' + e.n, go: 'Open episode' }));
+  eps.filter(e => !e.done && daysTo(e.start) <= URGENT_DAYS).forEach(e => out.push({ urgent: true, date: e.start, when: inDays(daysTo(e.start)), title: 'Living Classical episode ' + e.n, sub: 'Airs ' + fmt(e.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '. Still to ' + lcLacks(e), href: '#lc-' + e.n, go: 'Open episode' }));
   lcMonths(eps).filter(x => x.mail && !x.sent && daysTo(x.all[0].start) <= MAIL_DAYS && x.list.length).forEach(x => out.push({ when: 'Station email', title: monthName(x.m) + ' highlights', sub: 'Written and ready to send', href: '#living-classical', go: 'Copy them' }));
   eps.filter(e => e.gaps.extra.length || e.gaps.missing.length).forEach(e => out.push({ when: 'Check copy', title: 'Episode ' + e.n + ' webpost', sub: gapText(e), href: e.doc, go: 'Open the rundown', mine: '#lc-' + e.n }));
   return out;
@@ -469,9 +470,9 @@ const gapText = e => [e.gaps.extra.length && 'Lists ' + e.gaps.extra.join('; ') 
 
 /* ---------- pieces ---------- */
 const link = (href, html, cls = '') => /^#/.test(href) ? `<a class="${cls}" href="${esc(href)}">${html}</a>` : isLink(href) ? `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${html}</a>` : '';
-const tick = (e, field, label) => `<button class="tick" role="checkbox" aria-checked="${!!e[field]}" aria-label="${esc(label + ': ' + (e.title || e.code))}" data-tick="${field}" data-n="${e.n}">${label}</button>`;
+const tick = (e, field, label) => `<button class="tick" role="checkbox" aria-checked="${!!e[field]}" aria-label="${esc(label + ': ' + epName(e))}" data-tick="${field}" data-n="${e.n}">${label}</button>`;
 const epRow = (e, ticks, sub) => `<div class="row ${daysTo(e.date) <= URGENT_DAYS && !ready(e) && ticks !== 'yt' ? 'urgent' : ''}"><div class="d">${short(e.date)}</div>
-  <a class="t" href="#ep-${e.n}">${esc(e.title || e.code)}<small>${esc(sub || e.guest)}</small></a>
+  <a class="t" href="#ep-${e.n}">${esc(epName(e))}<small>${esc(sub || e.guest)}</small></a>
   <div class="ticks">${ticks === 'yt' ? tick(e, 'youtube', 'YouTube') : tick(e, 'produced', 'Produced') + tick(e, 'scheduled', 'Scheduled')}</div></div>`;
 const guestRow = g => `<a class="guest" href="#guest-${slug(g.name)}"><span class="next ${yours(g) ? '' : 'quiet'}">${esc(nextLabel(g))}</span><b>${esc(g.name)}</b>
   <span class="bar">${g.steps.map(s => `<i style="--w:${s.ok ? 100 : Math.round((s.part || 0) * 100)}%"></i>`).join('')}</span></a>`;
@@ -484,7 +485,7 @@ function lcBoard(eps) {
   const cell = (e, k) => HAND.includes(k) ? lcTick(e.key, k, e.ok[k], NAMES[k] + ': episode ' + e.n) : `<span class="m ${e.ok[k] ? 'ok' : e.next && e.next[0] === k ? 'next' : ''}" role="img" aria-label="${NAMES[k]}: ${e.ok[k] ? 'yes' : 'not yet'}" title="${esc(e.note[k] || NAMES[k])}"></span>`;
   const urgent = e => !e.done && daysTo(e.start) <= URGENT_DAYS;
   return `<table class="board"><thead><tr><th>Episode</th>${LC_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th class="opt">Patreon</th></tr></thead><tbody>${months.map(x =>
-    `<tr class="mo"><td colspan="9"><b>${monthName(x.m)}</b><span>${left(x)}</span></td></tr>` + x.list.map(e => `<tr class="${urgent(e) ? 'urgent' : ''}"><td><a href="#lc-${e.n}">${e.n}<small>${fmt(e.start, { weekday: 'short', month: 'short', day: 'numeric' })}</small></a></td>${LC_COLS.map(c => `<td>${cell(e, c[0])}</td>`).join('')}<td class="opt">${cell(e, 'patreon')}</td></tr>`).join('')).join('')}</tbody></table>
+    `<tr class="mo"><td colspan="9"><b>${monthName(x.m)}</b><span>${left(x)}</span></td></tr>` + x.list.map(e => `<tr class="${urgent(e) ? 'urgent' : ''}"><td><a href="#lc-${e.n}">${e.n}<small>${fmt(e.start, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</small></a></td>${LC_COLS.map(c => `<td>${cell(e, c[0])}</td>`).join('')}<td class="opt">${cell(e, 'patreon')}</td></tr>`).join('')).join('')}</tbody></table>
   <div class="lclist">${months.map(x => `<p class="muted"><b>${monthName(x.m)}</b>: ${left(x)}</p>` + x.list.map(e => `<a class="guest" href="#lc-${e.n}"><span class="next ${urgent(e) ? '' : 'quiet'}">${e.next ? 'To ' + TODO[e.next[0]].replace(' for', '') : 'Done'}</span><b>${e.n}, ${short(e.start)}</b><span class="bar">${LC_COLS.map(c => `<i style="--w:${e.ok[c[0]] ? 100 : 0}%"></i>`).join('')}</span></a>`).join('')).join('')}</div>`;
 }
 const lcProblem = () => { const p = lcNote || (db.lc && db.lc.source.problems.length ? 'Some of Living Classical couldn’t be checked: ' + db.lc.source.problems.join('; ') + '.' : ''); return p ? `<p class="empty">${esc(p)}</p>` : ''; };
@@ -494,7 +495,7 @@ function lcPage() {
   const eps = db.lc ? lcAhead() : [], months = db.lc ? lcMonths(eps) : [], next = eps.find(e => !e.done);
   if (!db.lc) return `<h1>Living Classical</h1>${lcProblem() || '<p class="lead">Reading the scheduler</p>'}`;
   const link2 = Object.entries(db.lc.ticks).filter(([k, v]) => /^Link: /.test(k) && isLink(v.notes));
-  return `<h1>Living Classical</h1><p class="lead">${next ? `Next to finish is episode ${next.n}, airing ${fmt(next.start, { weekday: 'long', month: 'long', day: 'numeric' })}. It still needs you to ${lcLacks(next)}.` : 'Every episode in the scheduler is on its way.'}</p>${lcProblem()}
+  return `<h1>Living Classical</h1><p class="lead">${next ? `Next to finish is episode ${next.n}, airing ${fmt(next.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. It still needs you to ${lcLacks(next)}.` : 'Every episode in the scheduler is on its way.'}</p>${lcProblem()}
   <section>${lcBoard(eps)}</section>
   <section><div class="sec"><h2>Monthly station email</h2></div>${months.filter(x => !x.blank).map(x => { if (x.mail) copies.push(x.mail);
     return `<div class="mail"><span>${monthName(x.m)}: ${x.mail ? 'highlights written' : x.written ? x.written + ' of ' + x.all.length + ' written' : 'not written yet'}</span>${x.mail ? `<button class="btn" data-copy="${copies.length - 1}">Copy highlights</button>` : ''}<button class="tick" role="checkbox" aria-checked="${x.sent}" data-lc="${x.m}" data-f="sent">Sent</button></div>`; }).join('')}</section>
@@ -563,14 +564,14 @@ function calendar(arg) {
     if (!e) return `<div class="${cls} none">${num}</span></div>`;
     if (!filled(e)) return `<div class="${cls} open">${num}<span class="st">${past ? 'Nothing aired' : 'Open'}</span></span></div>`;
     const st = ready(e) ? (past ? '' : 'Ready') : past ? 'Not ticked' : e.produced ? 'To schedule' : 'To produce';
-    return `<a class="${cls} ${ready(e) ? '' : 'todo'}" href="#ep-${e.n}">${num}<span class="st">${st}</span></span><span class="gu">${esc(e.guest)}</span><span class="ti">${esc(e.title || e.code)}</span></a>`;
+    return `<a class="${cls} ${ready(e) ? '' : 'todo'}" href="#ep-${e.n}">${num}<span class="st">${st}</span></span><span class="gu">${esc(e.guest)}</span><span class="ti">${esc(epName(e))}</span></a>`;
   };
   const start = Math.max(0, months.findIndex(x => x >= now) - 1), tabs = ui.older || m < months[start] ? months : months.slice(start);
   const o = count(inMonth, e => !filled(e) && e.date >= today()), t = count(inMonth, e => filled(e) && !ready(e)), r = count(inMonth, e => filled(e) && ready(e));
   return `<h1>micro/Maker calendar</h1>
   <div class="months" role="tablist">${tabs.length < months.length ? '<button data-act="older">Earlier</button>' : ''}${tabs.map(x => {
     const l = db.episodes.filter(e => e.date.startsWith(x) && e.date >= today()), op = count(l, e => !filled(e));
-    return `<button role="tab" aria-selected="${x === m}" class="${x === m ? 'on' : ''}" data-month="${x}">${fmt(x + '-01', x.slice(0, 4) === now.slice(0, 4) || x.endsWith('-01') ? { month: 'short', year: 'numeric' } : { month: 'short' })}<small>${op ? op + ' open' : ''}</small></button>`; }).join('')}</div>
+    return `<button role="tab" aria-selected="${x === m}" class="${x === m ? 'on' : ''}" data-month="${x}">${fmt(x + '-01', { month: 'short', year: 'numeric' })}<small>${op ? op + ' open' : ''}</small></button>`; }).join('')}</div>
   <div class="month-h"><h2>${fmt(m + '-01', { month: 'long', year: 'numeric' })}</h2><span class="muted">${[r && r + ' ready or aired', t && t + ' to finish', o && o + ' open'].filter(Boolean).join(', ')}</span></div>
   <div class="cal">${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(x => `<div class="wd">${x}</div>`).join('')}${weeks.filter(w => w.some(x => x.startsWith(m))).map(w => w.map(cell).join('')).join('')}</div>`;
 }
@@ -589,7 +590,7 @@ function episodePage(n) {
   if (!e) return `<h1>No episode ${esc(n)}</h1><p class="lead"><a href="#calendar">Back to the calendar</a></p>`;
   const near = step => { let j = i + step; while (db.episodes[j] && !filled(db.episodes[j])) j += step; return db.episodes[j]; };
   const p = near(-1), q = near(1);
-  const crumb = `<div class="crumb"><span>${p ? `<a href="#ep-${p.n}">Previous</a>` : ''}</span><a href="#calendar-${e.date.slice(0, 7)}">${fmt(e.date, { month: 'long' })}</a><span>${q ? `<a href="#ep-${q.n}">Next</a>` : ''}</span></div>`;
+  const crumb = `<div class="crumb"><span>${p ? `<a href="#ep-${p.n}">Previous</a>` : ''}</span><a href="#calendar-${e.date.slice(0, 7)}">${fmt(e.date, { month: 'long', year: 'numeric' })}</a><span>${q ? `<a href="#ep-${q.n}">Next</a>` : ''}</span></div>`;
   if (!filled(e)) return crumb + `<h1>Open date</h1><p class="lead">${long(e.date)}, episode ${e.n}. Nothing is scheduled here yet.</p>`;
   if (e.desc == null && !PREVIEW) fetchEpisode(e);
   const [syn, foot] = splitDesc(e.desc);
@@ -599,11 +600,11 @@ function episodePage(n) {
   else { const both = syn && foot; if (both) copies.push(String(e.desc).trim());
     text = copyBlock('Synopsis', syn) + copyBlock('Footer', foot) + copyBlock('Pull quote', e.quote) + (syn ? '' : '<p class="empty">No synopsis in the Sheet yet.</p>'); }
   const full = e.desc != null && syn && foot ? copies.indexOf(String(e.desc).trim()) : -1;
-  return crumb + `<div class="page"><div>${copyBlock('Title', e.title, true) || '<p class="empty">No title in the Sheet yet.</p>'}${text}
+  return crumb + `<div class="page"><div>${copyBlock('Title', e.title && epName(e), true) || '<p class="empty">No title in the Sheet yet.</p>'}${text}
     ${full >= 0 ? `<button class="btn solid" data-copy="${full}">Copy synopsis and footer together</button>` : ''}</div>
   <aside><div class="sec"><h2>${short(e.date)}</h2><span class="${!ready(e) && n2 <= URGENT_DAYS ? 'hot' : ''}">${inDays(n2)}</span></div>
     ${tick(e, 'produced', 'Produced')}${tick(e, 'scheduled', 'Scheduled')}
-    <dl><div><dt>Guest</dt><dd><a href="#guest-${slug(e.guest)}">${esc(e.guest)}</a></dd></div><div><dt>Episode</dt><dd>${e.n}</dd></div><div><dt>Code</dt><dd>${esc(e.code)}</dd></div>
+    <dl><div><dt>Guest</dt><dd><a href="#guest-${slug(e.guest)}">${esc(e.guest)}</a></dd></div><div><dt>Episode</dt><dd>${e.n}</dd></div><div><dt>Release</dt><dd>${long(e.date)}</dd></div><div><dt>Code</dt><dd>${esc(e.code)}</dd></div>
     ${e.length ? `<div><dt>Length</dt><dd>${esc(e.length)}</dd></div>` : ''}${e.category ? `<div><dt>Category</dt><dd>${esc(e.category)}</dd></div>` : ''}</dl>
     <div class="sec"><h2>Optional</h2></div>${tick(e, 'youtube', 'YouTube')}</aside></div>`;
 }
@@ -624,7 +625,7 @@ function guestPage(s) {
   if (g.next && g.next.k === 'sheet') copies.push(askFor(g));
   // Tyler produces one guest at a time, so everything can be ticked from here. Rows keep their place when ticked.
   const old = g.eps.filter(e => e.date < today() && ready(e)), now = g.eps.filter(e => !old.includes(e)), left = now.filter(e => !ready(e)).length;
-  const row = e => epRow(e, '', e.code + (e.date < today() ? ', aired ' + e.date.slice(0, 4) : e.length ? ', ' + e.length : ''));
+  const row = e => epRow(e, '', e.code + (e.date >= today() && e.length ? ', ' + e.length : ''));
   const episodes = `<section><div class="sec"><h2>Episodes</h2><span>${left ? left + ' of ' + now.length + ' to do' : now.length ? 'all ' + now.length + ' ready' : ''}</span></div>
     ${now.map(row).join('') || `<p class="empty">${old.length ? 'Nothing coming up.' : 'Nothing in the release sheet yet.'}</p>`}
     ${old.length ? `<details data-keep="aired"><summary>${plural(old.length, 'episode')} already aired</summary>${old.map(row).join('')}</details>` : ''}</section>`;
@@ -685,7 +686,7 @@ document.addEventListener('click', ev => {
   if (d.tick) {
     const e = db.episodes.find(x => x.n === Number(d.n)), field = d.tick, value = !e[field], p = { n: e.n, date: e.date, code: e.code, field };
     change('tick', { ...p, value });
-    toast(({ produced: 'Produced', scheduled: 'Scheduled', youtube: 'YouTube' })[field] + (value ? ' ticked: ' : ' unticked: ') + (e.title || e.code), () => change('tick', { ...p, value: !value }));
+    toast(({ produced: 'Produced', scheduled: 'Scheduled', youtube: 'YouTube' })[field] + (value ? ' ticked: ' : ' unticked: ') + epName(e), () => change('tick', { ...p, value: !value }));
   } else if (d.guest) { const g = guests().find(x => x.name === d.guest); change('guest', { guest: d.guest, field: d.field, value: !(g.row && g.row[d.field]) }); }
   else if (d.lc) { const on = !((db.lc.ticks[d.lc] || {})[d.f]); change('lcTick', { key: d.lc, field: d.f, value: on });
     const what = /^LC/.test(d.lc) ? 'episode ' + Number(/\d+/.exec(d.lc)[0]) : monthName(d.lc) + ' highlights'; toast(NAMES[d.f] + (on ? ' ticked: ' : ' unticked: ') + what, () => change('lcTick', { key: d.lc, field: d.f, value: !on })); }
