@@ -171,6 +171,7 @@ const long = iso => fmt(iso, { weekday: 'long', month: 'long', day: 'numeric', y
 const today = () => window.PREVIEW_TODAY || new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 const daysTo = iso => Math.round((at(iso) - at(today())) / 864e5);
 const inDays = n => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 0 ? plural(-n, 'day') + ' ago' : 'In ' + n + ' days';
+const isGuest = name => /^\p{L}/u.test(String(name || '').trim());
 const isLink = u => /^https:\/\//.test(u || '');
 
 /* ---------- data ---------- */
@@ -283,8 +284,9 @@ function guests() {
   const by = new Map();
   const get = name => { const k = fold(name); if (!by.has(k)) by.set(k, { name, row: null, folder: null, eps: [] }); return by.get(k); };
   db.episodes.filter(e => e.guest).forEach(e => get(e.guest).eps.push(e));
-  db.guests.forEach(g => { get(g.guest).row = g; });
-  (db.folders || []).forEach(f => { get(f.guest).folder = f; });
+  // Folders like *PROCESSED are for sorting, not guests
+  db.guests.filter(g => isGuest(g.guest)).forEach(g => { get(g.guest).row = g; });
+  (db.folders || []).filter(f => isGuest(f.guest)).forEach(f => { get(f.guest).folder = f; });
   return [...by.values()].map(g => {
     const r = g.row || {}, archive = r.kind === 'archive';
     // An archive guest's new episodes are the ones numbered after the codes they already had

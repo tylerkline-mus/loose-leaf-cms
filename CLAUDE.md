@@ -27,6 +27,7 @@ Tyler's production desk for micro/Maker. Used mainly on a computer. Read this be
 - Archive guests already have old episodes, so `Codes before` holds their highest old code number; anything above it (or under a new prefix) is the new batch. The script fills it in when it first sees the guest's folder.
 - Files are recognised by name (`fileCheck`): `.srt` = full SRT; a document named just after the guest = old micro/Maker transcript; any other document = full transcript.
 - A guest folder in Drive with no row in Guests gets one on the next load.
+- Drive folders whose name doesn't start with a letter (Tyler's `*PROCESSED`) are for sorting, not guests: the app and the script skip them.
 - Air dates are New York dates (`TZ`), wherever Tyler is.
 
 ## Guests tab

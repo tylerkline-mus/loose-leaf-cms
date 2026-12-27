@@ -262,6 +262,7 @@ function readFolders() {
   const out = [], it = DriveApp.getFolderById(id).getFolders();
   while (it.hasNext()) {
     const f = it.next(), files = [], fi = f.getFiles();
+    if (/^[^A-Za-z\u00C0-\uFFFF]/.test(f.getName().trim())) continue;     // *PROCESSED and the like are for sorting, not guests
     while (fi.hasNext()) { const x = fi.next(); files.push({ name: x.getName(), google: x.getMimeType() === MimeType.GOOGLE_DOCS }); }
     out.push({ guest: f.getName(), url: f.getUrl(), files: files });
   }
