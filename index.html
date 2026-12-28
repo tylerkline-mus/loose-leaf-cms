@@ -92,6 +92,15 @@ details { border-bottom: 1px solid var(--line); } summary { padding: 13px 0; cur
 .lclist { display: none; } .mail { display: flex; gap: 6px 22px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--muted); } .mail > span:first-child { flex: 1 1 240px; }
 .piece { padding: 9px 0; border-bottom: 1px solid var(--line); } .piece small { display: block; color: var(--muted); font-size: 15px; }
 
+/* checklists for the phone */
+.ck { margin-top: 30px; } .ck-h, .ck-r { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--n), 66px); align-items: center; }
+.ck-h { border-bottom: 1px solid var(--line); padding-bottom: 6px; align-items: end; } .ck-h h2 { font-size: 23px; } .ck-h span { font-size: 14px; color: var(--muted); text-align: center; }
+.ck-r { border-bottom: 1px solid var(--line); min-height: 62px; } .ck-r > a { text-decoration: none; padding: 9px 8px 9px 0; line-height: 1.3; font-size: 17px; } .ck-r small { display: block; font-size: 15px; color: var(--muted); }
+.ck-r.urgent small { color: var(--accent); font-weight: 500; } .ck-r.fin > a { opacity: .5; }
+.ck-r .tick { justify-content: center; min-height: 62px; gap: 0; } .ck-r .tick::before { width: 28px; height: 28px; background-size: 19px; }
+.ck-m { margin: 22px 0 0; font-size: 18px; font-weight: 300; } .glance { font-size: 25px; font-weight: 300; }
+.who { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); text-decoration: none; } .who span { color: var(--muted); }
+
 /* calendar */
 .months { display: flex; align-items: flex-start; gap: 24px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-top: 26px; scrollbar-width: none; }
 .months button { flex: none; padding: 10px 0 11px; text-align: left; color: var(--muted); font-weight: 300; font-size: 17px; line-height: 1.25; }
@@ -486,9 +495,31 @@ function lcBoard(eps) {
   const urgent = e => !e.done && daysTo(e.start) <= URGENT_DAYS;
   return `<table class="board"><thead><tr><th>Episode</th>${LC_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th class="opt">Patreon</th></tr></thead><tbody>${months.map(x =>
     `<tr class="mo"><td colspan="9"><b>${monthName(x.m)}</b><span>${left(x)}</span></td></tr>` + x.list.map(e => `<tr class="${urgent(e) ? 'urgent' : ''}"><td><a href="#lc-${e.n}">${e.n}<small>${fmt(e.start, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</small></a></td>${LC_COLS.map(c => `<td>${cell(e, c[0])}</td>`).join('')}<td class="opt">${cell(e, 'patreon')}</td></tr>`).join('')).join('')}</tbody></table>
-  <div class="lclist">${months.map(x => `<p class="muted"><b>${monthName(x.m)}</b>: ${left(x)}</p>` + x.list.map(e => `<a class="guest" href="#lc-${e.n}"><span class="next ${urgent(e) ? '' : 'quiet'}">${e.next ? 'To ' + TODO[e.next[0]].replace(' for', '') : 'Done'}</span><b>${e.n}, ${short(e.start)}</b><span class="bar">${LC_COLS.map(c => `<i style="--w:${e.ok[c[0]] ? 100 : 0}%"></i>`).join('')}</span></a>`).join('')).join('')}</div>`;
+  <div class="lclist">${months.map(x => x.blank ? `<p class="ck-m">${monthName(x.m)}: ${left(x)}</p>` : checks(monthName(x.m), LC_THREE, x.list.map(lcRow).join(''))).join('')}</div>`;
 }
 const lcProblem = () => { const p = lcNote || (db.lc && db.lc.source.problems.length ? 'Some of Living Classical couldn’t be checked: ' + db.lc.source.problems.join('; ') + '.' : ''); return p ? `<p class="empty">${esc(p)}</p>` : ''; };
+
+/* On a phone the app is a checklist: a row per episode, big boxes, nothing else in the way. */
+const phone = matchMedia('(max-width: 680px)');
+const kept = new Set();        // finished during this visit: the row stays where it is instead of jumping away under a thumb
+const PHONE_ROWS = 6;
+const checks = (title, cols, rows) => `<section class="ck" style="--n:${cols.length}"><div class="ck-h"><h2>${title}</h2>${cols.map(c => `<span>${c}</span>`).join('')}</div>${rows}</section>`;
+const lcRow = e => `<div class="ck-r ${e.done ? 'fin' : daysTo(e.start) <= URGENT_DAYS ? 'urgent' : ''}"><a href="#lc-${e.n}">Episode ${e.n}<small>${short(e.start)}${e.ok.recorded ? '' : '<br>To ' + TODO[e.next[0]].replace(' for', '')}</small></a>${['produced', 'prx', 'mixcloud'].map(k => lcTick(e.key, k, e.ok[k], NAMES[k] + ': episode ' + e.n)).join('')}</div>`;
+const mmRow = e => `<div class="ck-r ${ready(e) ? 'fin' : daysTo(e.date) <= URGENT_DAYS ? 'urgent' : ''}"><a href="#ep-${e.n}">${esc(epName(e))}<small>${short(e.date)}, ${esc(e.guest)}</small></a>${[['produced', 'Produced'], ['scheduled', 'Scheduled']].map(([k, l]) => tick(e, k, l).replace(/>[^<]*<\/button>$/, '></button>')).join('')}</div>`;
+const LC_THREE = ['Produced', 'PRX', 'Mixcloud'];
+
+function phoneHome(gs, list, todo, lcs, headline) {
+  const lc = lcs.filter(e => !e.done || kept.has(e.key)), mm = db.episodes.filter(e => todo.includes(e) || kept.has('mm' + e.n));
+  const more = (k, n) => n > PHONE_ROWS ? `<button class="more" data-act="more" data-k="${k}">${ui[k] ? 'Show fewer' : 'Show all ' + n}</button>` : '';
+  const cut = (k, a) => ui[k] ? a : a.slice(0, PHONE_ROWS), rest = list.filter(x => !x.urgent);
+  const who = gs.filter(g => g.inSheet && !g.done);
+  return `<h1 class="glance">${headline}</h1>${lcProblem()}
+  ${db.lc ? checks('Living Classical', LC_THREE, cut('allLc', lc).map(lcRow).join('') || '<p class="empty">All produced and scheduled.</p>') + more('allLc', lc.length) : ''}
+  ${checks('micro/Maker', ['Produced', 'Scheduled'], cut('allMm', mm).map(mmRow).join('') || '<p class="empty">All produced and scheduled.</p>')}${more('allMm', mm.length)}
+  ${who.length ? `<details data-keep="who"><summary>micro/Maker by guest</summary>${who.map(g => `<a class="who" href="#guest-${slug(g.name)}">${esc(g.name)}<span>${g.batch.filter(e => !ready(e)).length} left</span></a>`).join('')}</details>` : ''}
+  ${rest.length ? `<details data-keep="rest"><summary>${plural(rest.length, 'other thing')} waiting</summary>${needList(rest)}</details>` : ''}`;
+}
+const needList = list => `<ul class="needs" aria-label="Needs you now">${list.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><span class="when">${esc(x.when)}</span><div><b>${x.mine ? link(x.mine, esc(x.title)) : esc(x.title)}</b><small>${esc(x.sub)}</small></div>${link(x.href, x.go, 'go')}</li>`).join('')}</ul>`;
 
 /* ---------- screens ---------- */
 function lcPage() {
@@ -524,12 +555,13 @@ function home() {
   const h = urgent ? plural(urgent, 'episode needs', 'episodes need') + ' finishing this week' : list.length ? 'Nothing is urgent' : 'Nothing needs you';
   const lead = `${urgent ? 'After that' : 'Next up'}: ${[lcNext && [lcNext.start, `Living Classical ${lcNext.n} on ${short(lcNext.start)}`], nextUp && [nextUp.date, `micro/Maker with ${esc(nextUp.guest)} on ${short(nextUp.date)}`]].filter(Boolean).sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]).join(', then ') || 'nothing else is waiting'}.`;
   const readyEps = upcoming().filter(e => filled(e) && ready(e));
+  if (phone.matches) return phoneHome(gs, list, todo, lcs, h);
   const order = { cuts: 0, titles: 0, sheet: 1, files: 2, doc: 3, produced: 4, scheduled: 5 };
   const going = gs.filter(g => !g.done).sort((a, b) => order[a.next.k] - order[b.next.k] || a.name.localeCompare(b.name));
   const finished = gs.filter(g => g.done).sort((a, b) => a.name.localeCompare(b.name));
   const shown = ui.all ? todo : todo.slice(0, FIRST_ROWS);
   return `<h1>${h}</h1><p class="lead">${lead}</p>
-  ${list.length ? `<ul class="needs" aria-label="Needs you now">${list.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><span class="when">${esc(x.when)}</span><div><b>${x.mine ? link(x.mine, esc(x.title)) : esc(x.title)}</b><small>${esc(x.sub)}</small></div>${link(x.href, x.go, 'go')}</li>`).join('')}</ul>` : ''}
+  ${list.length ? needList(list) : ''}
   ${filesNote ? `<p class="empty">${esc(filesNote)}</p>` : ''}
   <section><div class="sec"><h2><a href="#living-classical">Living Classical</a></h2><span>${db.lc ? lcs.filter(e => !e.done).length + ' on the go' : ''}</span></div>${lcProblem()}${lcs.length ? lcBoard(lcs) : ''}${blank.length ? `<p class="empty">${blank.map(x => monthName(x.m) + ': ' + plural(x.list.length, 'episode') + ' to program').join('. ')}.</p>` : ''}</section>
   <div class="cols">
@@ -647,10 +679,10 @@ function youtube() {
 
 function connection() {
   const c = cfg || {};
-  return `<div class="setup"><h1>${cfg ? 'Connection' : 'Connect your Sheet'}</h1><p class="lead">Both of these come from the Apps Script in your release sheet. They’re kept only in this browser.</p>
+  return `<div class="setup"><h1>${cfg ? 'Connection' : 'Connect your Sheet'}</h1><p class="lead">Both of these come from the Apps Script in your release sheet. They’re kept only in this browser.${cfg ? ' To connect your phone, copy both at once here and paste them into the first box there.' : ' If you copied both from another device, paste them into the first box.'}</p>
   <form id="conn"><label for="c-url">Web app URL, ending in /exec</label><input id="c-url" value="${esc(c.url || '')}" autocomplete="off" required>
   <label for="c-token">Passphrase</label><input id="c-token" type="password" value="" placeholder="${cfg ? 'Leave empty to keep the current one' : ''}" autocomplete="off" ${cfg ? '' : 'required'}>
-  <div class="btns"><button class="btn solid">Connect</button>${cfg ? '<button type="button" class="btn" data-act="forget">Forget this device</button>' : ''}</div><p id="c-msg" class="hot" role="alert"></p></form></div>`;
+  <div class="btns"><button class="btn solid">Connect</button>${cfg ? '<button type="button" class="btn" data-act="carry">Copy for my phone</button><button type="button" class="btn" data-act="forget">Forget this device</button>' : ''}</div><p id="c-msg" class="hot" role="alert"></p></form></div>`;
 }
 
 /* ---------- drawing and clicks ---------- */
@@ -683,7 +715,9 @@ async function copy(text) {
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.lc) kept.add(d.lc);
   if (d.tick) {
+    kept.add('mm' + d.n);
     const e = db.episodes.find(x => x.n === Number(d.n)), field = d.tick, value = !e[field], p = { n: e.n, date: e.date, code: e.code, field };
     change('tick', { ...p, value });
     toast(({ produced: 'Produced', scheduled: 'Scheduled', youtube: 'YouTube' })[field] + (value ? ' ticked: ' : ' unticked: ') + epName(e), () => change('tick', { ...p, value: !value }));
@@ -693,11 +727,17 @@ document.addEventListener('click', ev => {
   else if (d.copy) copy(copies[d.copy]);
   else if (d.month) { ui.month = d.month; history.replaceState(null, '', '#calendar-' + d.month); render(true); }
   else if (d.act === 'older') { ui.older = true; render(true); }
+  else if (d.act === 'more') { ui[d.k] = !ui[d.k]; render(true); }
   else if (d.act === 'all') { ui.all = !ui.all; render(true); }
+  else if (d.act === 'carry') copy(cfg.url + ' ' + cfg.token);
   else if (d.act === 'forget') {
     if (outbox.length && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = plural(outbox.length, 'unsaved change') + ' will be lost. Forget anyway'; return; }
     ['cfg', 'db', 'outbox'].forEach(store.del); location.hash = ''; location.reload();
-  } else if (b.id === 'refresh') refresh(true);
+  } else if (b.id === 'refresh') { kept.clear(); refresh(true); }
+});
+document.addEventListener('input', ev => {          // address and passphrase pasted together
+  const m = ev.target.id === 'c-url' && /^\s*(https:\S+\/exec)\s+(\S+)\s*$/.exec(ev.target.value);
+  if (m) { ev.target.value = m[1]; $('#c-token').value = m[2]; }
 });
 document.addEventListener('change', ev => {
   const i = ev.target, f = i.dataset.save; if (!f) return;
@@ -714,6 +754,7 @@ document.addEventListener('submit', async ev => {
   catch (e) { cfg = was; msg.textContent = e.message + '.'; }
 });
 addEventListener('hashchange', () => render());
+phone.addEventListener('change', () => render(true));
 addEventListener('online', () => refresh());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !PREVIEW && Date.now() - loadedAt > 120000) refresh(); });
 

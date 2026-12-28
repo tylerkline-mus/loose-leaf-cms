@@ -44,6 +44,12 @@ Tyler's production desk for micro/Maker and Living Classical: one place to see w
 - Docs are read through the plain-text download so the script needs no permission to edit docs.
 - Living Classical tab: Key (`LC-054` or `2027-01`), Produced, PRX, Mixcloud, Patreon, Highlights sent, Notes, Updated. A row with Key `Link: Name` and an address in Notes becomes a button on the Living Classical page.
 
+## On a phone (680px and under)
+
+- Home is `phoneHome`: a streamlined checklist Tyler asked for ("check boxes for tasks at a glance"). Living Classical first (Produced, PRX, Mixcloud), then micro/Maker (Produced, Scheduled), everything else folded away. Keep it that spare.
+- A row finished during the visit stays put, dimmed (`kept`), until Refresh or reload.
+- Connection has **Copy for my phone**: address and passphrase in one paste, which the first box splits.
+
 ## Guests tab
 
 Guest, Code, Kind (`archive` | `new`), Doc, Cuts OK, Titles OK, Codes before, Notes, Updated. Claude fills **Doc** (and Notes) when it builds a guest doc. Cuts OK and Titles OK are Tyler's.
